@@ -26,6 +26,7 @@ import content_kz  # noqa: E402
 import content_ru  # noqa: E402
 import lp_guestory  # noqa: E402
 import lp_mantbat  # noqa: E402
+import lp_rinnovatsiya  # noqa: E402
 import lp_render  # noqa: E402
 
 
@@ -1029,7 +1030,7 @@ def build():
     paths.append(p)
     # Рекламные страницы заказчиков (/lp/…): не в sitemap, noindex. Ответы опроса — для проверки в lp-send.php.
     lp = {}
-    for client in [lp_guestory.CLIENT, lp_mantbat.CLIENT]:
+    for client in [lp_guestory.CLIENT, lp_mantbat.CLIENT, lp_rinnovatsiya.CLIENT]:
         for p in client["pages"]:
             write(f"/lp/{client['slug']}/{p['slug']}/", lp_render.render(client, p))
         lp[client["slug"]] = lp_render.answers(client)
