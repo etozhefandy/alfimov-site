@@ -19,6 +19,12 @@ WA_ICON = (
 e = html.escape
 
 
+def md(text):
+    """Лёгкая разметка в тексте лендинга: **жирным** — выделить ключевые слова в абзаце."""
+    parts = text.split("**")
+    return "".join(f"<b>{e(p)}</b>" if i % 2 else e(p) for i, p in enumerate(parts))
+
+
 def _wa(text, label, cls="btn btn-wa", icon=True):
     return f'<a class="{cls}" href="#" data-wa="{e(text)}">{WA_ICON if icon else ""}{e(label)}</a>'
 
@@ -198,7 +204,7 @@ def render(client, p):
     <div>
       <span class="eyebrow">{e(h["eyebrow"])}</span>
       <h1>{e(h["h1"])}</h1>
-      <p class="lead">{e(h["lead"])}</p>
+      <p class="lead">{md(h["lead"])}</p>
       {_who(h)}
       {_facts(h["facts"])}
       <div class="btns">
