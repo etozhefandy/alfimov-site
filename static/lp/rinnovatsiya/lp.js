@@ -1,7 +1,7 @@
 // Рекламные страницы rinnovatsiya: опрос → /api/lp-send.php (Telegram), кнопки WhatsApp, пиксель Meta.
 (function () {
   // ---- настройки заказчика
-  var PIXEL_ID = '';                 // ID пикселя rinnovatsiya из Events Manager; пусто — пиксель не грузится
+  var PIXEL_ID = '1574143434553135'; // ID пикселя rinnovatsiya из Events Manager
   var WA_PHONE = '77052335050';      // WhatsApp rinnovatsiya
   var CLARITY_ID = '';               // проект Microsoft Clarity «rinnovatsiya LP»; пусто — не грузится
   var CLIENT = 'rinnovatsiya';
