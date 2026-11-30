@@ -193,10 +193,16 @@ details p { margin: 10px 0 0; color: var(--muted); }
 .eyebrow::before { border-radius: 2px; }
 /* ключевые слова в лиде (**жирным** в контенте) — чуть темнее и жирнее обычного текста */
 .lead b { color: var(--ink); font-weight: 800; }
-/* на телефоне заголовок компактнее, а иллюстрация ноутбука — небольшая и сбоку (справа), а не на весь экран */
+/* на телефоне заголовок компактнее, а иллюстрация ноутбука уходит на задний план полупрозрачным
+   пятном за текстом — своего места в раскладке больше не занимает */
 h1 { font-size: clamp(26px, 6.4vw, 46px); }
-.hero-img { order: -1; width: 54%; max-width: 210px; margin: 0 0 16px auto; }
-@media (min-width: 760px) {
-  .hero-img { order: 0; width: 100%; max-width: none; margin: 0; }
+@media (max-width: 759.98px) {
+  .hero { position: relative; overflow: hidden; }
+  .hero .grid { display: block; }
+  .hero .grid > div:first-child { position: relative; z-index: 1; }
+  .hero-img {
+    position: absolute; top: 0; right: -10%; width: 92%; max-width: 440px; margin: 0;
+    opacity: .14; z-index: 0; pointer-events: none;
+  }
 }
 
