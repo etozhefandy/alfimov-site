@@ -206,3 +206,37 @@ h1 { font-size: clamp(26px, 6.4vw, 46px); }
   }
 }
 
+/* блок «Знакомо?» с иллюстрацией: на десктопе — полноценно сбоку (как hero), на телефоне —
+   тем же приёмом полупрозрачным фоном за текстом */
+.pains-img { border-radius: var(--radius); overflow: hidden; aspect-ratio: 1672 / 941; }
+.pains-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 759.98px) {
+  .pains-section { position: relative; overflow: hidden; }
+  .pains-section .wrap.two { display: block; }
+  .pains-section .wrap.two > div:first-child { position: relative; z-index: 1; }
+  .pains-img {
+    position: absolute; top: 0; right: -10%; width: 92%; max-width: 440px; margin: 0;
+    opacity: .16; z-index: 0; pointer-events: none;
+  }
+}
+
+/* финальный блок с иллюстрацией — всегда тихий фон на весь блок, чтобы не спорить с кнопкой заявки */
+.has-bg { position: relative; overflow: hidden; }
+.final-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .22; z-index: 0; pointer-events: none; }
+.has-bg .wrap { position: relative; z-index: 1; }
+
+/* мягкое появление блоков при прокрутке — добавляется только там, где lp.js навесил класс .reveal */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; }
+.reveal.in { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+/* лёгкая пульсация липкой кнопки на телефоне — привлекает взгляд к заявке, не раздражая анимацией */
+@keyframes rinnoPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(20, 92, 56, .45); }
+  50% { box-shadow: 0 0 0 9px rgba(20, 92, 56, 0); }
+}
+.sticky .btn-main { animation: rinnoPulse 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sticky .btn-main { animation: none; }
+}

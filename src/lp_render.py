@@ -129,6 +129,33 @@ def _catalog(p):
 </section>"""
 
 
+def _pains(p):
+    """Блок «Знакомо?». pains.img — необязательная иллюстрация-подложка (сейчас только у rinnovatsiya):
+    на мобильном уходит полупрозрачным фоном за текст, на десктопе — полноценно сбоку, как в hero."""
+    pa = p["pains"]
+    items = "".join(f'<div class="pain">{e(x)}</div>' for x in pa["items"])
+    body = (f'<div><h2>{e(pa["title"])}</h2><div class="pains">{items}</div>'
+            f'<div class="answer">{e(pa["answer"])}</div></div>')
+    if not pa.get("img"):
+        return f'<section class="soft"><div class="wrap">{body}</div></section>'
+    img = (f'<div class="pains-img"><img src="{e(pa["img"])}" alt="{e(pa.get("img_alt", ""))}" '
+           f'width="1672" height="941" loading="lazy"></div>')
+    return f'<section class="soft pains-section"><div class="wrap two">{body}{img}</div></section>'
+
+
+def _final(p, h):
+    """Финальный CTA-блок. final.img — необязательная подложка на весь блок (низкая непрозрачность
+    на любом экране, чтобы не спорить с текстом и кнопками)."""
+    f = p["final"]
+    content = (f'<div class="wrap"><h2>{e(f["title"])}</h2><p>{e(f["text"])}</p>'
+               f'<div class="btns final-btns">{_wa(p["wa"], "Написать в WhatsApp")}'
+               f'<a class="btn btn-ghost" href="#form">{e(h["cta"])}</a></div></div>')
+    if not f.get("img"):
+        return f'<section class="final">{content}</section>'
+    img = f'<img class="final-bg" src="{e(f["img"])}" alt="" aria-hidden="true" loading="lazy">'
+    return f'<section class="final has-bg">{img}{content}</section>'
+
+
 def _bonus(p):
     b = p.get("bonus")
     if not b:
@@ -167,10 +194,8 @@ def render(client, p):
     """HTML страницы p клиента client."""
     base = f'/lp/{client["slug"]}'
     h = p["hero"]
-    pains = "".join(f'<div class="pain">{e(x)}</div>' for x in p["pains"]["items"])
     steps = "".join(f'<div class="step"><div><h3>{e(t)}</h3><p>{e(d)}</p></div></div>' for t, d in p["steps"])
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in p["faq"])
-    f = p["final"]
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -216,13 +241,7 @@ def render(client, p):
   </div>
 </section>
 
-<section class="soft">
-  <div class="wrap">
-    <h2>{e(p["pains"]["title"])}</h2>
-    <div class="pains">{pains}</div>
-    <div class="answer">{e(p["pains"]["answer"])}</div>
-  </div>
-</section>
+{_pains(p)}
 
 {_catalog(p)}
 {_calc(p)}
@@ -243,16 +262,7 @@ def render(client, p):
   </div>
 </section>
 
-<section class="final">
-  <div class="wrap">
-    <h2>{e(f["title"])}</h2>
-    <p>{e(f["text"])}</p>
-    <div class="btns final-btns">
-      {_wa(p["wa"], "Написать в WhatsApp")}
-      <a class="btn btn-ghost" href="#form">{e(h["cta"])}</a>
-    </div>
-  </div>
-</section>
+{_final(p, h)}
 </main>
 
 <footer class="foot">© {e(client["name"])} — {e(client["tagline"])}</footer>

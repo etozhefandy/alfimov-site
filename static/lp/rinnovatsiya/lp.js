@@ -193,4 +193,19 @@
   });
 
   show(steps[0]);
+
+  // ---- мягкое появление карточек при прокрутке (только мобильный/десктоп-браузер с IntersectionObserver;
+  // без него — элементы просто остаются видимыми, класс reveal никогда не добавляется)
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var revealEls = document.querySelectorAll(
+      '.pain, .answer, .group, .pics figure, .bonus, #quiz, .step, .faq-wrap details, details'
+    );
+    revealEls.forEach(function (el) { el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+      });
+    }, { threshold: .15, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  }
 })();
