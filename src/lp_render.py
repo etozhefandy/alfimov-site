@@ -134,9 +134,11 @@ def _pricing(p):
     pr = p.get("pricing")
     if not pr:
         return ""
-    groups = '<div class="groups">' + "".join(
-        f'<div class="group"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></div>' for g in pr["plans"]
-    ) + "</div>"
+    groups = ""
+    if pr.get("plans"):
+        groups = '<div class="groups">' + "".join(
+            f'<div class="group"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></div>' for g in pr["plans"]
+        ) + "</div>"
     note = f'<p class="note">{e(pr["note"])}</p>' if pr.get("note") else ""
     badges = ""
     if pr.get("badges"):
