@@ -138,10 +138,13 @@ def _pricing(p):
         f'<div class="group"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></div>' for g in pr["plans"]
     ) + "</div>"
     note = f'<p class="note">{e(pr["note"])}</p>' if pr.get("note") else ""
+    badges = ""
+    if pr.get("badges"):
+        badges = '<div class="kaspi-badges">' + "".join(f'<span class="kaspi-badge">{e(b)}</span>' for b in pr["badges"]) + "</div>"
     return f"""<section class="soft">
   <div class="wrap">
     <h2>{e(pr["title"])}</h2>
-    {groups}{note}
+    {groups}{note}{badges}
   </div>
 </section>"""
 
