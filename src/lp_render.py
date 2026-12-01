@@ -129,6 +129,42 @@ def _catalog(p):
 </section>"""
 
 
+def _pricing(p):
+    """Тарифы/пакеты — опционально, та же вёрстка, что у catalog (карточки групп)."""
+    pr = p.get("pricing")
+    if not pr:
+        return ""
+    groups = '<div class="groups">' + "".join(
+        f'<div class="group"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></div>' for g in pr["plans"]
+    ) + "</div>"
+    note = f'<p class="note">{e(pr["note"])}</p>' if pr.get("note") else ""
+    return f"""<section class="soft">
+  <div class="wrap">
+    <h2>{e(pr["title"])}</h2>
+    {groups}{note}
+  </div>
+</section>"""
+
+
+def _program(p):
+    """Программа курса — опционально, раскрывающиеся блоки (вёрстка как у FAQ)."""
+    pr = p.get("program")
+    if not pr:
+        return ""
+    blocks = "".join(
+        f"<details><summary>{e(title)}</summary><p>{e(', '.join(lessons))}</p></details>"
+        for title, lessons in pr["blocks"]
+    )
+    lead = f'<p class="lead">{e(pr["lead"])}</p>' if pr.get("lead") else ""
+    return f"""<section>
+  <div class="wrap">
+    <h2>{e(pr["title"])}</h2>
+    {lead}
+    {blocks}
+  </div>
+</section>"""
+
+
 def _pains(p):
     """Блок «Знакомо?». pains.img — необязательная иллюстрация-подложка (сейчас только у rinnovatsiya):
     на мобильном уходит полупрозрачным фоном за текст, на десктопе — полноценно сбоку, как в hero."""
@@ -244,6 +280,8 @@ def render(client, p):
 {_pains(p)}
 
 {_catalog(p)}
+{_pricing(p)}
+{_program(p)}
 {_calc(p)}
 {_bonus(p)}
 {_quiz(p)}
