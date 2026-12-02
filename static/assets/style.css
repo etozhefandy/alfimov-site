@@ -562,7 +562,7 @@ section[id] { scroll-margin-top: 72px; }
 .tg dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; margin: 0; font-variant-numeric: tabular-nums; }
 .tg dt { color: var(--ink-2); }
 .tg dd { margin: 0; font-weight: 600; text-align: right; }
-.tg-warn { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: #9a5b00; }
+.tg-warn { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: #17733a; font-weight: 600; }
 .tg figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
 
 /* цена на странице услуги — отдельный спокойный блок ниже описания */

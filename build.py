@@ -565,7 +565,7 @@ def build_home(c):
     rep = h["report"]
     rep_rows = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in rep["rows"])
     report = (
-        f'<figure class="tg rv"><div class="tg-msg"><p class="tg-who"><b>{e(rep["title"])}</b><time>09:00</time></p>'
+        f'<figure class="tg rv"><div class="tg-msg"><p class="tg-who"><b>{e(rep["title"])}</b><time>{e(rep.get("time", ""))}</time></p>'
         f'<p class="tg-sub">{e(rep["sub"])}</p><dl>{rep_rows}</dl><p class="tg-warn">{e(rep["warn"])}</p></div>'
         f'<figcaption>{e(rep["note"])}</figcaption></figure>'
     )
