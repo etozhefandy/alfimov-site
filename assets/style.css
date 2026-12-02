@@ -221,7 +221,7 @@ section[id] { scroll-margin-top: 72px; }
   content: ""; position: absolute; left: 0; top: 4px; width: 15px; height: 15px; border-radius: 50%;
   background: var(--bg); border: 1px solid var(--ink);
 }
-.flow-n { display: block; font-family: var(--font-mono); font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.flow-n { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 /* шаги появляются по очереди, а не все разом — --i задаёт build.py (flow()) */
 /* --i/--n классом, не inline style="" (CSP script/style-src без unsafe-inline) */
 .flow-i-0 { --i: 0 } .flow-i-1 { --i: 1 } .flow-i-2 { --i: 2 } .flow-i-3 { --i: 3 } .flow-i-4 { --i: 4 } .flow-i-5 { --i: 5 } .flow-i-6 { --i: 6 } .flow-i-7 { --i: 7 }
@@ -231,7 +231,7 @@ section[id] { scroll-margin-top: 72px; }
 .js .flow li { opacity: 0; transform: translateY(10px); transition: opacity .5s var(--ease), transform .5s var(--ease); transition-delay: calc(var(--i, 0) * .09s); }
 .js .flow.in li { opacity: 1; transform: none; }
 .flow h3 { font-size: 22px; margin-bottom: 8px; }
-.flow li p { color: var(--ink-2); font-size: 15px; margin: 0; max-width: 32ch; }
+.flow li p { color: var(--ink-2); font-size: 16px; line-height: 1.5; margin: 0; max-width: 32ch; }
 .sec-soft .flow li::after { background: var(--soft); }
 @media (min-width: 1020px) {
   .flow ol { grid-template-columns: repeat(var(--n), 1fr); gap: 0; padding-top: 36px; }
@@ -246,7 +246,7 @@ section[id] { scroll-margin-top: 72px; }
   .flow li:first-child::after { background: var(--blue); border-color: var(--blue); }
 }
 @keyframes flow-dot { from { left: 0; } to { left: 100%; } }
-.flow .flow-loop { margin: 48px 0 0; max-width: none; font-family: var(--font-mono); font-size: 13px; color: var(--blue); }
+.flow .flow-loop { margin: 48px 0 0; max-width: none; font-family: var(--font-mono); font-size: 15px; color: var(--blue); }
 
 /* analytics: источники → единая картина */
 .merge { display: grid; align-items: center; }
@@ -291,7 +291,7 @@ section[id] { scroll-margin-top: 72px; }
 @media (min-width: 1020px) { .auto li:nth-child(3n) { border-right: 0; } .auto li:nth-child(3n+1) { padding-left: 0; } }
 .auto-n { display: block; font-family: var(--font-mono); font-size: 13px; color: #5b94ff; margin-bottom: 16px; }
 .auto h3 { margin-bottom: 10px; }
-.auto p { color: var(--dark-muted); font-size: 15px; margin: 0; }
+.auto p { color: #a3abb2; font-size: 16px; line-height: 1.55; margin: 0; }
 
 /* cases */
 .cases { display: grid; gap: 24px; }
@@ -522,32 +522,48 @@ section[id] { scroll-margin-top: 72px; }
 /* плитки услуг */
 .bento { display: grid; gap: 14px; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .bento { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1020px) { .bento { grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(190px, auto); } }
+@media (min-width: 1020px) { .bento { grid-template-columns: repeat(4, 1fr); } }
 .tile {
   position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 160px;
-  padding: 24px 24px 56px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 26px 26px 26px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
   text-decoration: none; transition: border-color .2s ease, transform .25s var(--ease);
 }
 .tile:hover { border-color: var(--ink); transform: translateY(-2px); }
 .tile b { font-size: 21px; line-height: 1.2; letter-spacing: -0.015em; }
-.tile span { color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.tile span { color: var(--ink-2); font-size: 16px; line-height: 1.5; flex: 1; }
+.tile-price { font-style: normal; font-weight: 600; font-size: 16px; color: var(--ink); padding-right: 36px; }
+.tile.big .tile-price { color: #fff; }
 .tile-arrow { position: absolute; right: 22px; bottom: 22px; color: var(--blue); transition: transform .25s var(--ease); }
 .tile:hover .tile-arrow { transform: translateX(4px); }
 .tile.big { background: var(--hx); color: #fff; border-color: var(--hx); }
 .tile.big span { color: #9aa4ae; }
-.tile.big b { font-size: clamp(24px, 2.4vw, 32px); }
+.tile.big b { font-size: clamp(24px, 2.4vw, 30px); }
 .tile.big .tile-arrow, .tile.blue .tile-arrow { color: #fff; }
 .tile.blue { background: var(--blue); color: #fff; border-color: var(--blue); }
 .tile.blue span { color: #dbe6ff; }
 @media (min-width: 640px) { .tile.big, .tile.wide { grid-column: span 2; } }
-@media (min-width: 1020px) { .tile.big { grid-row: span 2; } }
+
 
 /* почему мы */
-.why { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-@media (min-width: 720px) { .why { grid-template-columns: repeat(3, 1fr); } }
-.why li { display: flex; flex-direction: column; gap: 10px; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); min-height: 170px; }
-.why b { font-size: 22px; letter-spacing: -0.02em; }
-.why span { color: var(--ink-2); }
+.why-grid { display: grid; gap: 40px; align-items: start; }
+@media (min-width: 900px) { .why-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 72px; } }
+.why { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-2); }
+.why li { display: grid; gap: 6px; padding: 26px 0; border-bottom: 1px solid var(--line-2); }
+@media (min-width: 720px) { .why li { grid-template-columns: 220px 1fr; gap: 28px; align-items: baseline; } }
+.why b { font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; }
+.why span { color: var(--ink-2); font-size: 17px; }
+.tg { margin: 0; }
+.tg-msg { background: #fff; border: 1px solid var(--line); border-radius: 18px 18px 18px 6px; padding: 22px 24px;
+  box-shadow: 0 18px 40px -24px rgba(12, 16, 17, .25); font-size: 16px; }
+.tg-who { display: flex; justify-content: space-between; margin: 0 0 4px; }
+.tg-who b { color: var(--blue); }
+.tg-who time { color: var(--muted); font-size: 14px; }
+.tg-sub { color: var(--ink-2); margin: 0 0 12px; }
+.tg dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; margin: 0; font-variant-numeric: tabular-nums; }
+.tg dt { color: var(--ink-2); }
+.tg dd { margin: 0; font-weight: 600; text-align: right; }
+.tg-warn { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: #9a5b00; }
+.tg figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
 
 /* цена на странице услуги — отдельный спокойный блок ниже описания */
 .sec-tight-b { padding-top: 0; }
@@ -623,12 +639,6 @@ section[id] { scroll-margin-top: 72px; }
 .tile-arrow { transition: transform .25s var(--ease); }
 .tile:hover .tile-arrow { transform: translate(4px, -4px) rotate(-45deg); }
 
-/* «Почему мы»: синяя полоска сверху прорисовывается при появлении */
-.why li { position: relative; overflow: hidden; }
-.why li::before { content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: var(--blue); transform-origin: left; transition: transform .9s var(--ease) .25s; }
-.js .why li::before { transform: scaleX(0); }
-.js .why li.in::before { transform: scaleX(1); }
-.why li:nth-child(2)::before { transition-delay: .4s; } .why li:nth-child(3)::before { transition-delay: .55s; }
 
 /* «Как работаем»: точки шагов загораются по очереди */
 .flow li::after { transition: background-color .35s ease, border-color .35s ease; }
@@ -665,6 +675,5 @@ section[id] { scroll-margin-top: 72px; }
   .hx-bg { transform: none; } .hx-bg::before, .hx-bg::after { display: none; }
   .js .hx h1.type em { background-size: 100% 3px; }
   .marq ul { animation: none; } .marq { flex-wrap: wrap; } .marq ul[aria-hidden] { display: none; } .hx-clients ul { flex-wrap: wrap; }
-  .js .why li::before { transform: none; }
   .bento .tile:hover { transform: none; }
 }
