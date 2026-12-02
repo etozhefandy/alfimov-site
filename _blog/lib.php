@@ -712,7 +712,7 @@ function auto_links(string $md, array $links): string
 }
 
 /** Блок «Свежие статьи» на главной: build.py оставляет в index.html метку <!--BLOG-HOME:NN-->.
- *  Пустой NN (<!--BLOG-HOME:-->) — без метки-номера над заголовком (alfimov.kz с 02.12.2026). */
+ *  Пустой NN (<!--BLOG-HOME:-->) — без метки-номера над заголовком (с 02.12.2026). */
 function render_home(string $html, array $posts): string
 {
     return preg_replace_callback('/<!--BLOG-HOME:([^>]*)-->/', function ($m) use ($posts) {
