@@ -332,3 +332,42 @@
     });
   });
 })();
+
+// Примеры отчётов на главной: плашки сами переключаются каждые 6 с, по клику — вручную; наведение/фокус — пауза.
+(function () {
+  var box = document.querySelector("[data-tg]");
+  if (!box) return;
+  var tabs = [].slice.call(box.querySelectorAll('[role="tab"]'));
+  var cards = [].slice.call(box.querySelectorAll(".tg-card"));
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var MS = 6000, cur = 0, timer = null, paused = false;
+  box.style.setProperty("--tg-ms", MS + "ms");
+  function show(i) {
+    cur = (i + cards.length) % cards.length;
+    tabs.forEach(function (t, k) { t.setAttribute("aria-selected", k === cur ? "true" : "false"); t.tabIndex = k === cur ? 0 : -1; });
+    cards.forEach(function (c, k) { c.hidden = k !== cur; c.classList.toggle("on", k === cur); });
+    restart();
+  }
+  function restart() {
+    clearTimeout(timer);
+    if (still) return;
+    box.removeAttribute("data-run"); void box.offsetWidth; box.setAttribute("data-run", "");
+    if (!paused) timer = setTimeout(function () { show(cur + 1); }, MS);
+  }
+  tabs.forEach(function (t, k) {
+    t.addEventListener("click", function () { show(k); });
+    t.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); show(cur + (ev.key === "ArrowRight" ? 1 : -1)); tabs[cur].focus(); }
+    });
+  });
+  function pause(on) { paused = on; if (on) { clearTimeout(timer); box.setAttribute("data-paused", ""); } else { box.removeAttribute("data-paused"); restart(); } }
+  box.addEventListener("mouseenter", function () { pause(true); });
+  box.addEventListener("mouseleave", function () { pause(false); });
+  box.addEventListener("focusin", function () { pause(true); });
+  box.addEventListener("focusout", function () { pause(false); });
+  // крутим только когда блок на экране
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (en) { if (en[0].isIntersecting) { if (!paused) restart(); } else clearTimeout(timer); }).observe(box);
+  }
+  show(0);
+})();
