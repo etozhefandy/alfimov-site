@@ -43,6 +43,12 @@ admin.alfimov.kz (`hub/` движка, но выкладывается толь�
 - `break-ui` — прогнать страницу на худших данных (длинные имена, пустые поля).
 Ставили без React/Swift/Expo-скиллов из репо — сайты на чистом HTML/CSS.
 
+**Справочник стилей, цветов и шрифтов — UI UX Pro Max** ([github.com/nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)),
+`~/.claude/skills/ui-ux-pro-max`. Работает офлайн: 80 стилей, 194 палитры под виды бизнеса, 74 пары шрифтов, 141 правило удобства.
+Не решает за Impeccable, а даёт варианты на выбор, когда Impeccable выбирает «мир» сайта:
+`python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<запрос>" --domain product|style|color|typography|ux`.
+Taste Skill сознательно НЕ ставили — спорит с Impeccable; брать только для сайта с нуля.
+
 
 ## Новый рекламный заказчик (`/lp/<slug>/…`) — чек-лист целиком
 
