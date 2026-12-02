@@ -496,7 +496,7 @@ def cases_block(c, num):
 
 def home_blog_block(c, n):
     """Свежие статьи на главной (только RU) подставляет PHP на хостинге вместо метки — см. _blog/lib.php."""
-    return f"<!--BLOG-HOME:{next(n)}-->" if c is content_ru else ""
+    return "<!--BLOG-HOME:-->" if c is content_ru else ""  # без номера (02.12.2026)
 
 
 def hero_form(c):

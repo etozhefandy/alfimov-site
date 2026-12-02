@@ -26,7 +26,7 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(p["services"])
 
     def test_home_marker_and_no_static_blog(self):
-        self.assertRegex((build.DIST / "index.html").read_text(encoding="utf-8"), r"<!--BLOG-HOME:\d\d-->")
+        self.assertRegex((build.DIST / "index.html").read_text(encoding="utf-8"), r"<!--BLOG-HOME:-->")  # без номера раздела (02.12.2026)
         self.assertNotIn("BLOG-HOME", (build.DIST / "kz" / "index.html").read_text(encoding="utf-8"))
         self.assertFalse((build.DIST / "blog").exists())
         self.assertFalse((build.DIST / "sitemap.xml").exists())  # её отдаёт PHP вместе со статьями
