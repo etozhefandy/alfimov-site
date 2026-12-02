@@ -215,7 +215,8 @@ def offer_schema(c, slug):
 
 
 def eyebrow(num, text):
-    return f'<p class="eyebrow"><span>{num}</span>{e(text)}</p>'
+    # Номера разделов (01/02/…) убраны при полировке 02.12.2026 — шаблонный приём; аргумент num оставлен для совместимости.
+    return f'<p class="eyebrow">{e(text)}</p>'
 
 
 # ---------------------------------------------------------------- partials
@@ -397,7 +398,7 @@ def faq_block(c, items, num):
     return f"""
 <section class="sec" id="faq">
   <div class="wrap split">
-    <div class="split-head rv">{eyebrow(num, c.HOME['faq_eyebrow'])}<h2>{e(c.UI['faq_title'])}</h2></div>
+    <div class="split-head rv"><h2>{e(c.UI['faq_title'])}</h2></div>
     <div class="faq rv">{qs}</div>
   </div>
 </section>"""
@@ -516,8 +517,9 @@ def hero_form(c):
     </form>"""
 
 
-# Плитки услуг на главной: размеры по порядку c.SERVICES (первая — большая тёмная, четвёртая — широкая синяя).
-BENTO_SIZES = ["big", "", "", "wide blue", "", "", "wide"]
+# Плитки услуг на главной: первая — широкая тёмная, остальные ровные белые; на каждой цена «от».
+# Полировка 02.12.2026: раньше была огромная тёмная плитка на 2 ряда с пустотой и случайная синяя.
+BENTO_SIZES = ["big"]
 
 
 def bento(c):
@@ -526,7 +528,8 @@ def bento(c):
         size = BENTO_SIZES[i] if i < len(BENTO_SIZES) else ""
         tiles.append(
             f'<a class="tile {size} rv" href="{url(c, s["slug"])}"><b>{e(s["name"])}</b>'
-            f'<span>{e(s["short"])}</span>{icon("arrow", "ic tile-arrow")}</a>'
+            f'<span>{e(s["short"])}</span><em class="tile-price">{e(price_text(c, s["slug"]))}</em>'
+            f'{icon("arrow", "ic tile-arrow")}</a>'
         )
     return f'<div class="bento">{"".join(tiles)}</div>'
 
@@ -559,6 +562,13 @@ def build_home(c):
     n = iter(f"{i:02d}" for i in range(1, 20))
     clients = "".join(f"<li>{e(x)}</li>" for x in c.CLIENTS)
     why = "".join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in h["hero_facts"])
+    rep = h["report"]
+    rep_rows = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in rep["rows"])
+    report = (
+        f'<figure class="tg rv"><div class="tg-msg"><p class="tg-who"><b>{e(rep["title"])}</b><time>09:00</time></p>'
+        f'<p class="tg-sub">{e(rep["sub"])}</p><dl>{rep_rows}</dl><p class="tg-warn">{e(rep["warn"])}</p></div>'
+        f'<figcaption>{e(rep["note"])}</figcaption></figure>'
+    )
     body = f"""
 <section class="hx">
   <div class="hx-bg" aria-hidden="true"></div>
@@ -578,25 +588,25 @@ def build_home(c):
 </section>
 <section class="sec sec-soft" id="services">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow(next(n), h['directions_eyebrow'])}<h2>{e(h['directions_title'])}</h2><p>{e(h['directions_lead'])}</p></div>
+    <div class="sec-head rv"><h2>{e(h['directions_title'])}</h2><p>{e(h['directions_lead'])}</p></div>
     {bento(c)}
   </div>
 </section>
 <section class="sec" id="approach">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow(next(n), h['approach_eyebrow'])}<h2>{e(h['approach_title'])}</h2><p>{e(h['approach_lead'])}</p></div>
+    <div class="sec-head rv"><h2>{e(h['approach_title'])}</h2><p>{e(h['approach_lead'])}</p></div>
     {flow(h['approach'], h['approach_loop'])}
   </div>
 </section>
 <section class="sec sec-soft" id="why">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow(next(n), h['why_eyebrow'])}<h2>{e(h['why_title'])}</h2></div>
-    <ul class="why">{why}</ul>
+    <div class="sec-head rv"><h2>{e(h['why_title'])}</h2></div>
+    <div class="why-grid"><ul class="why">{why}</ul>{report}</div>
   </div>
 </section>
 <section class="sec sec-dark" id="automation">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow(next(n), h['automation_eyebrow'])}<h2>{e(h['automation_title'])}</h2><p>{e(h['automation_lead'])}</p></div>
+    <div class="sec-head rv"><h2>{e(h['automation_title'])}</h2><p>{e(h['automation_lead'])}</p></div>
     <p class="pipe rv">{pipeline}</p>
     <ul class="auto">{auto}</ul>
   </div>
