@@ -562,12 +562,23 @@ def build_home(c):
     n = iter(f"{i:02d}" for i in range(1, 20))
     clients = "".join(f"<li>{e(x)}</li>" for x in c.CLIENTS)
     why = "".join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in h["hero_facts"])
-    rep = h["report"]
-    rep_rows = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in rep["rows"])
+    def report_card(i, r):
+        rows = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in r["rows"])
+        return (
+            f'<figure class="tg-card{" on" if i == 0 else ""}" id="tg-{i}" role="tabpanel" aria-label="{e(r["tab"])}"{"" if i == 0 else " hidden"}>'
+            f'<div class="tg-msg"><p class="tg-who"><b>{e(r["title"])}</b><time>{e(r.get("time", ""))}</time></p>'
+            f'<p class="tg-sub">{e(r["sub"])}</p><dl>{rows}</dl>'
+            f'<p class="tg-warn{" good" if r.get("good") else ""}">{e(r["warn"])}</p></div>'
+            f'<figcaption>{e(r["note"])}</figcaption></figure>'
+        )
+    reps = h["reports"]
+    tabs = "".join(
+        f'<button type="button" role="tab" aria-controls="tg-{i}" aria-selected="{"true" if i == 0 else "false"}">{e(r["tab"])}</button>'
+        for i, r in enumerate(reps)
+    )
     report = (
-        f'<figure class="tg rv"><div class="tg-msg"><p class="tg-who"><b>{e(rep["title"])}</b><time>{e(rep.get("time", ""))}</time></p>'
-        f'<p class="tg-sub">{e(rep["sub"])}</p><dl>{rep_rows}</dl><p class="tg-warn">{e(rep["warn"])}</p></div>'
-        f'<figcaption>{e(rep["note"])}</figcaption></figure>'
+        f'<div class="tg rv" data-tg><div class="tg-tabs" role="tablist" aria-label="{e(ui["reports_label"])}">{tabs}</div>'
+        f'<div class="tg-stack">{"".join(report_card(i, r) for i, r in enumerate(reps))}</div></div>'
     )
     body = f"""
 <section class="hx">
