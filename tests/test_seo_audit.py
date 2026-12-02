@@ -16,7 +16,7 @@ def page(title, h1=1, desc=GOOD_DESC, body="", links=(), path=None, head=""):
     a = "".join(f'<a href="{x}">x</a>' for x in links)
     words = " ".join(["слово"] * 350)
     canon = f'<link rel="canonical" href="https://x.kz{path}">' if path else ""
-    return (f'<html><head><title>{title}</title><meta name="description" content="{desc}">{canon}{head}</head>'
+    return (f'<html><head><title>{title}</title><meta name="viewport" content="width=device-width"><meta name="description" content="{desc}">{canon}{head}</head>'
             f"<body><main>{heads}{body}<p>{words}</p>{a}</main></body></html>")
 
 
@@ -106,7 +106,7 @@ class LinksMetaTest(unittest.TestCase):
 
     def test_sitemap_noindex_page(self):
         sm = "<urlset><url><loc>https://x.kz/</loc></url><url><loc>https://x.kz/kz/</loc></url><url><loc>https://x.kz/lp/</loc></url></urlset>"
-        found = self.pair(sitemap=sm, extra={"lp/index.html": '<html><head><meta name="robots" content="noindex"></head></html>'})
+        found = self.pair(sitemap=sm, extra={"lp/index.html": '<html><head><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"></head></html>'})
         self.assertIn(("critical", "В карте сайта страница, закрытая от поиска"), found)
 
     def test_broken_json_ld(self):
