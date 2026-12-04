@@ -9,6 +9,8 @@
   --bg: #ffffff;
   --wa: #1fa855;
   --wa-2: #178a45;
+  --tg: #29a9eb;
+  --tg-2: #1c8fcc;
   --radius: 14px;
 }
 * { box-sizing: border-box; }
@@ -47,6 +49,8 @@ section { padding: 48px 0; }
 .btn-main:hover { background: var(--navy-2); }
 .btn-wa { background: var(--wa); color: #fff; }
 .btn-wa:hover { background: var(--wa-2); }
+.btn-tg { background: var(--tg); color: #fff; }
+.btn-tg:hover { background: var(--tg-2); }
 .btn-ghost { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
 .btn svg { width: 22px; height: 22px; flex: none; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }

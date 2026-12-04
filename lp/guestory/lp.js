@@ -1,4 +1,4 @@
-// Рекламные страницы Guestory: опрос → /api/lp-send.php (Telegram), кнопки WhatsApp, пиксель Meta.
+// Рекламные страницы Guestory: опрос → /api/lp-send.php (Telegram), кнопки WhatsApp или Telegram-чат (по странице), пиксель Meta.
 (function () {
   // ---- настройки заказчика
   var PIXEL_ID = '1460843041888688'; // ID пикселя Guestory из Events Manager; пусто — пиксель не грузится
@@ -7,6 +7,8 @@
   var CLIENT = 'guestory';
 
   var page = document.body.getAttribute('data-page') || '';
+  // ---- канал связи: Telegram, если на странице есть [data-tg] (см. lp_render.py: _contact()), иначе WhatsApp
+  var CONTACT_NAME = document.querySelector('[data-tg]') ? 'Telegram' : 'WhatsApp';
 
   // ---- метки рекламы: запоминаем на время визита (человек мог уйти со страницы и вернуться)
   var utm = {};
@@ -52,22 +54,35 @@
     a.rel = 'noopener';
     a.addEventListener('click', function () { track('Contact', { content_name: page }); mark('whatsapp'); });
   });
+  // ---- Telegram: прямая ссылка на чат (без текста — в обычный чат/группу его не вставить, в отличие от wa.me)
+  document.querySelectorAll('[data-tg]').forEach(function (a) {
+    a.href = a.getAttribute('data-tg');
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.addEventListener('click', function () { track('Contact', { content_name: page }); mark('telegram'); });
+  });
 
-  // ---- маска телефона: тот же вид, что на основном сайте, «+7 (701) 234-56-78». Пересчитывается с нуля на каждый
-  // ввод, поэтому порядок набора (с «8», с «+7», вставка готового номера) не важен и ничего не задваивается.
+  // ---- маска телефона: тот же вид, что на основном сайте, «+7 (701) 234-56-78» (код страны и код оператора
+  // настраиваются через data-phone-cc на <body> — например, «998» для Узбекистана, код оператора тогда 2 цифры,
+  // а не 3). Пересчитывается с нуля на каждый ввод, поэтому порядок набора (с «8», с «+», вставка готового
+  // номера) не важен и ничего не задваивается.
+  var PHONE_CC = document.body.getAttribute('data-phone-cc') || '7';
+  var PHONE_OP_LEN = PHONE_CC.length > 1 ? 2 : 3;   // «998 (90)…» — 2 цифры; «7 (701)…» — 3
+  var PHONE_LEN = PHONE_OP_LEN + 7;                 // всего цифр номера без кода страны
   function phoneDigits(v) {
     var raw = String(v).replace(/\D/g, '');
     if (!raw) return '';
-    if (raw.charAt(0) === '7' || raw.charAt(0) === '8') raw = raw.slice(1);   // код страны/трест — не часть номера
-    return raw.slice(0, 10);
+    if (raw.indexOf(PHONE_CC) === 0) raw = raw.slice(PHONE_CC.length);
+    else if (PHONE_CC === '7' && (raw.charAt(0) === '7' || raw.charAt(0) === '8')) raw = raw.slice(1);   // код страны/трест — не часть номера
+    return raw.slice(0, PHONE_LEN);
   }
   function phoneFormat(d, shown) {
     if (!shown) return '';   // пусто, пока не набрали ни одной цифры — плейсхолдер виден как обычно
-    var r = '+7';
-    if (d.length) r += ' (' + d.slice(0, 3);
-    if (d.length > 3) r += ') ' + d.slice(3, 6);
-    if (d.length > 6) r += '-' + d.slice(6, 8);
-    if (d.length > 8) r += '-' + d.slice(8, 10);
+    var r = '+' + PHONE_CC;
+    if (d.length) r += ' (' + d.slice(0, PHONE_OP_LEN);
+    if (d.length > PHONE_OP_LEN) r += ') ' + d.slice(PHONE_OP_LEN, PHONE_OP_LEN + 3);
+    if (d.length > PHONE_OP_LEN + 3) r += '-' + d.slice(PHONE_OP_LEN + 3, PHONE_OP_LEN + 5);
+    if (d.length > PHONE_OP_LEN + 5) r += '-' + d.slice(PHONE_OP_LEN + 5, PHONE_OP_LEN + 7);
     return r;
   }
   document.querySelectorAll('input[name=phone]').forEach(function (inp) {
@@ -151,7 +166,7 @@
     var name = form.elements.name.value.trim();
     var phone = form.elements.phone.value.trim();
     if (!name) { err.textContent = 'Как к вам обращаться?'; return; }
-    if (phoneDigits(phone).length !== 10) { err.textContent = 'Проверьте номер телефона'; return; }
+    if (phoneDigits(phone).length !== PHONE_LEN) { err.textContent = 'Проверьте номер телефона'; return; }
     // ответы из чужих веток (человек сменил тип объекта) и скрытое «Что именно?» не отправляем
     var p = path();
     steps.forEach(function (s) {
@@ -181,6 +196,10 @@
             a.href = 'https://wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
             a.target = '_blank';
           });
+          document.querySelectorAll('#quiz [data-tg]').forEach(function (a) {
+            a.href = a.getAttribute('data-tg');
+            a.target = '_blank';
+          });
           return;
         }
         throw new Error(res[0] === 422 ? 'phone' : 'send');
@@ -189,9 +208,10 @@
         sending = false;
         submit.disabled = false;
         submit.textContent = submitText;
+        var phoneExample = form.elements.phone.getAttribute('placeholder') || '+7 (701) 234-56-78';
         err.textContent = ex.message === 'phone'
-          ? 'Проверьте номер телефона — например, +7 (701) 234-56-78'
-          : 'Не получилось отправить. Напишите нам в WhatsApp — кнопка ниже.';
+          ? 'Проверьте номер телефона — например, ' + phoneExample
+          : 'Не получилось отправить. Напишите нам в ' + CONTACT_NAME + ' — кнопка ниже.';
       });
   });
 
