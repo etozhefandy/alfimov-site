@@ -16,6 +16,12 @@ WA_ICON = (
     "2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z\"/></svg>"
 )
 
+TG_ICON = (
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.5 2.6 11.1c-1.2.5-1.2 1.2-.2 1.5l4.9 1.5 '
+    "1.9 5.9c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.4-2.3 5 3.6c.9.6 1.6.3 1.8-.8l3.3-15.5c.3-1.3-.5-1.9-1.6-1.3Z"
+    'M8.2 13.9l10-6.3c.5-.3.9-.1.6.3l-8.6 7.8-.3 3.3c-.4 0-.6-.2-.8-.4l-.9-4.7Z"/></svg>'
+)
+
 e = html.escape
 
 
@@ -27,6 +33,19 @@ def md(text):
 
 def _wa(text, label, cls="btn btn-wa", icon=True):
     return f'<a class="{cls}" href="#" data-wa="{e(text)}">{WA_ICON if icon else ""}{e(label)}</a>'
+
+
+def _contact_name(p):
+    """Название канала связи для текстов кнопок/подсказок — Telegram, если у страницы задан `tg`, иначе WhatsApp."""
+    return "Telegram" if p.get("tg") else "WhatsApp"
+
+
+def _contact(p, label, cls="btn btn-wa", icon=True):
+    """Кнопка связи: прямая ссылка на Telegram-чат (`p["tg"]`), если задана, иначе обычная кнопка WhatsApp (`p["wa"]`)."""
+    if p.get("tg"):
+        cls = cls.replace("btn-wa", "btn-tg") if "btn-wa" in cls else cls
+        return f'<a class="{cls}" href="#" data-tg="{e(p["tg"])}">{TG_ICON if icon else ""}{e(label)}</a>'
+    return _wa(p["wa"], label, cls, icon)
 
 
 def _facts(items):
@@ -67,13 +86,15 @@ def _step(q):
 
 def _quiz(p):
     qz = p["quiz"]
+    name = _contact_name(p)
+    phone_example = p.get("phone_example", "+7 (701) 234-56-78")
     steps = "".join(_step(q) for q in qz["questions"])
     contacts = (
         f'<div class="quiz-step" data-kind="contacts"><div class="quiz-q">{e(qz["contact_q"])}</div>'
-        '<div class="quiz-hint" data-extra="менеджер напишет в WhatsApp или позвонит"></div>'
+        f'<div class="quiz-hint" data-extra="менеджер напишет в {e(name)} или позвонит"></div>'
         '<label class="field"><span>Имя</span><input name="name" autocomplete="name" maxlength="80" required></label>'
-        '<label class="field"><span>Телефон / WhatsApp</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" '
-        'placeholder="+7 (701) 234-56-78" maxlength="30" required></label></div>'
+        f'<label class="field"><span>Телефон / {e(name)}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" '
+        f'placeholder="{e(phone_example)}" maxlength="30" required></label></div>'
     )
     return f"""<section class="soft" id="form">
   <div class="wrap two">
@@ -100,7 +121,7 @@ def _quiz(p):
         <div class="big">✅</div>
         <h3>Заявка отправлена</h3>
         <p>{e(qz["done"])}</p>
-        {_wa(qz["done_wa"], "Написать в WhatsApp", icon=False)}
+        {_contact(p, f"Написать в {name}", icon=False) if p.get("tg") else _wa(qz["done_wa"], f"Написать в {name}", icon=False)}
       </div>
     </template>
   </div>
@@ -189,7 +210,7 @@ def _final(p, h):
     на любом экране, чтобы не спорить с текстом и кнопками)."""
     f = p["final"]
     content = (f'<div class="wrap"><h2>{e(f["title"])}</h2><p>{e(f["text"])}</p>'
-               f'<div class="btns final-btns">{_wa(p["wa"], "Написать в WhatsApp")}'
+               f'<div class="btns final-btns">{_contact(p, f"Написать в {_contact_name(p)}")}'
                f'<a class="btn btn-ghost" href="#form">{e(h["cta"])}</a></div></div>')
     if not f.get("img"):
         return f'<section class="final">{content}</section>'
@@ -235,6 +256,8 @@ def render(client, p):
     """HTML страницы p клиента client."""
     base = f'/lp/{client["slug"]}'
     h = p["hero"]
+    name = _contact_name(p)
+    phone_cc = p.get("phone_cc", "7")
     steps = "".join(f'<div class="step"><div><h3>{e(t)}</h3><p>{e(d)}</p></div></div>' for t, d in p["steps"])
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in p["faq"])
     return f"""<!doctype html>
@@ -255,12 +278,12 @@ def render(client, p):
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{base}/lp.css?v={_ver(base + "/lp.css")}">
 </head>
-<body data-page="{e(p["slug"])}">
+<body data-page="{e(p["slug"])}" data-phone-cc="{e(phone_cc)}">
 
 <header class="top">
   <div class="wrap">
     <img src="{base}/logo.svg" alt="{e(client["name"])}" width="176" height="46">
-    {_wa(p["wa"], "WhatsApp", cls="call", icon=False)}
+    {_contact(p, name, cls="call", icon=False)}
   </div>
 </header>
 
@@ -275,7 +298,7 @@ def render(client, p):
       {_facts(h["facts"])}
       <div class="btns">
         <a class="btn btn-main" href="#form">{e(h["cta"])}</a>
-        {_wa(p["wa"], "Написать в WhatsApp")}
+        {_contact(p, f"Написать в {name}")}
       </div>
     </div>
     <div class="hero-img"><img src="{e(h["img"])}" alt="{e(h["img_alt"])}" width="1536" height="1024" fetchpriority="high"></div>
@@ -311,7 +334,7 @@ def render(client, p):
 <footer class="foot">© {e(client["name"])} — {e(client["tagline"])}</footer>
 
 <div class="sticky">
-  {_wa(p["wa"], "WhatsApp", icon=False)}
+  {_contact(p, name, icon=False)}
   <a class="btn btn-main" href="#form">{e(p["sticky_cta"])}</a>
 </div>
 
