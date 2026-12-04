@@ -173,14 +173,14 @@
   .cabin-card{
     flex:0 0 auto;width:200px;scroll-snap-align:start;border-radius:16px;overflow:hidden;
     background:#000;border:none;padding:0;cursor:pointer;text-align:left;font-family:inherit;display:block;
+    appearance:none;-webkit-appearance:none;
   }
-  .cabin-card img{width:200px;height:200px;object-fit:cover;display:block;transition:transform .3s ease;}
+  .cabin-card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;transition:transform .3s ease;}
   .cabin-card:hover img{transform:scale(1.06);}
   .cabin-card:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;}
   .cabin-card .cabin-cap{display:block;padding:10px 12px;font-size:13px;font-weight:700;color:var(--ink);background:#f7f5ff;}
   @media (max-width:640px){
     .cabin-card{width:58vw;max-width:230px;}
-    .cabin-card img{width:58vw;height:58vw;max-width:230px;max-height:230px;}
   }
   .carousel-arrow{
     position:absolute;top:100px;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;
