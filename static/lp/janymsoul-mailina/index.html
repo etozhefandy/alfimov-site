@@ -171,14 +171,19 @@
   }
   .carousel-track::-webkit-scrollbar{display:none;}
   .cabin-card{
-    flex:0 0 auto;width:200px;scroll-snap-align:start;border-radius:16px;overflow:hidden;
-    background:#000;border:none;padding:0;cursor:pointer;text-align:left;font-family:inherit;display:block;
+    flex:0 0 auto;width:200px;scroll-snap-align:start;border-radius:16px;
+    background:#f7f5ff;border:none;padding:0;cursor:pointer;text-align:left;font-family:inherit;display:block;
     appearance:none;-webkit-appearance:none;
   }
-  .cabin-card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;transition:transform .3s ease;}
-  .cabin-card:hover img{transform:scale(1.06);}
+  .cabin-card img{
+    width:100%;aspect-ratio:1/1;object-fit:cover;display:block;
+    border-radius:16px 16px 0 0;
+  }
   .cabin-card:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;}
-  .cabin-card .cabin-cap{display:block;padding:10px 12px;font-size:13px;font-weight:700;color:var(--ink);background:#f7f5ff;}
+  .cabin-card .cabin-cap{
+    display:block;padding:10px 12px;font-size:13px;font-weight:700;color:var(--ink);
+    background:#f7f5ff;border-radius:0 0 16px 16px;
+  }
   @media (max-width:640px){
     .cabin-card{width:58vw;max-width:230px;}
   }
