@@ -1,7 +1,7 @@
 // Рекламные страницы mant.bat: опрос → /api/lp-send.php (Telegram), кнопки WhatsApp, пиксель Meta.
 (function () {
   // ---- настройки заказчика
-  var PIXEL_ID = '';                 // ID пикселя mant.bat из Events Manager; пусто — пиксель не грузится
+  var PIXEL_ID = '1184477717857440'; // ID пикселя mant.bat из Events Manager; пусто — пиксель не грузится
   var WA_PHONE = '77008707029';      // WhatsApp mant.bat
   var CLARITY_ID = '';               // проект Microsoft Clarity «mant.bat LP»; пусто — не грузится
   var CLIENT = 'mantbat';
