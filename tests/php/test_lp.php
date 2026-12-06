@@ -30,6 +30,8 @@ $t2 = lp_lead_text('guestory', 'prachechnaya', ['name' => 'А', 'equip' => ['С�
 check(str_contains($t2, 'Прачечное оборудование') && str_contains($t2, 'Оборудование: Сушильные машины') && str_contains($t2, 'Сейчас: Сдаём'), 'страница прачечной — свои вопросы');
 check(str_contains($t, 'osn_test / video1'), 'метки кампании и объявления видны в заявке');
 check(str_contains($t, 'wa.me/77012345678'), 'ссылка на WhatsApp заявителя');
+$t_utm = lp_lead_text('guestory', 'osnashenie', $post + ['utm_source' => 'facebook', 'utm_medium' => 'paid'], ['+7', '7']);
+check(str_contains($t_utm, 'facebook / paid / osn_test / video1'), 'источник и канал тоже видны в заявке, не только кампания/объявление');
 
 $t3 = lp_lead_text('guestory', 'osnashenie', ['name' => 'Б', 'type' => 'Медцентр / клиника', 'med_type' => 'Стоматология',
     'beds' => '10–30', 'need' => ['Стерилизаторы', 'Другое'], 'comment' => 'Бахилы'], ['+7', '7']);

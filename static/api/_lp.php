@@ -78,7 +78,7 @@ function lp_lead_text(string $client, string $page, array $post, array $phone, a
     if ($d['comment'] !== '') $lines[] = '💬 ' . $esc($d['comment']);
     if (function_exists('lead_geo_line') && lead_geo_line($geo) !== '') $lines[] = '🌍 По IP: ' . $esc(lead_geo_line($geo));
     $utm = [];
-    foreach (['utm_source', 'utm_campaign', 'utm_content', 'utm_term'] as $k) if (isset($d['utm'][$k])) $utm[] = $esc($d['utm'][$k]);
+    foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $k) if (isset($d['utm'][$k])) $utm[] = $esc($d['utm'][$k]);
     if ($utm) $lines[] = "\n📣 " . implode(' / ', $utm);
     return implode("\n", $lines);
 }
