@@ -88,11 +88,15 @@ section { padding: 48px 0; }
 
 /* каталог */
 .groups { display: grid; gap: 10px; margin-top: 18px; }
-.group { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.group { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+  text-decoration: none; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.group:hover { border-color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 .group h3 { margin: 0 0 4px; font-size: 17px; color: var(--navy); }
 .group p { margin: 0; color: var(--muted); font-size: 15px; }
 .pics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
-.pics figure { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.pics a { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+.pics figure { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: #fff; transition: border-color .15s, box-shadow .15s; }
+.pics a:hover figure { border-color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 /* height: auto — иначе атрибут height="1200" растягивает картинку на всю высоту */
 .pics img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; background: #f6f3ee; }
 .pics.square img { aspect-ratio: 4 / 3; }
