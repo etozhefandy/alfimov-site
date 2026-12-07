@@ -134,12 +134,12 @@ def _catalog(p):
     if c.get("pics"):
         w, h = (1200, 1200) if c.get("square") else (1536, 1024)
         pics = f'<div class="pics{" square" if c.get("square") else ""}">' + "".join(
-            f'<figure><img src="{e(g["img"])}" alt="{e(g["name"])}" width="{w}" height="{h}" loading="lazy">'
-            f'<figcaption>{e(g["name"])}</figcaption></figure>'
+            f'<a href="#form"><figure><img src="{e(g["img"])}" alt="{e(g["name"])}" width="{w}" height="{h}" loading="lazy">'
+            f'<figcaption>{e(g["name"])}</figcaption></figure></a>'
             for g in c["pics"]
         ) + "</div>"
     groups = '<div class="groups">' + "".join(
-        f'<div class="group"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></div>' for g in c["groups"]
+        f'<a class="group" href="#form"><h3>{e(g["title"])}</h3><p>{e(g["items"])}</p></a>' for g in c["groups"]
     ) + "</div>"
     note = f'<p class="note">{e(c["note"])}</p>' if c.get("note") else ""
     return f"""<section>
