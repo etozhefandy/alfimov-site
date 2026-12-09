@@ -10,8 +10,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/pult.php';
 require_once is_file(__DIR__ . '/_crm.php') ? __DIR__ . '/_crm.php' : dirname(__DIR__) . '/static/api/_crm.php';
 require_once is_file(__DIR__ . '/_ext.php') ? __DIR__ . '/_ext.php' : dirname(__DIR__) . '/static/api/_ext.php';
-require_once dirname(__DIR__) . '/static/api/_phone.php';
-require_once dirname(__DIR__) . '/static/api/_geo.php';
+require_once is_file(__DIR__ . '/_phone.php') ? __DIR__ . '/_phone.php' : dirname(__DIR__) . '/static/api/_phone.php';
+require_once is_file(__DIR__ . '/_geo.php') ? __DIR__ . '/_geo.php' : dirname(__DIR__) . '/static/api/_geo.php';
 require_once is_file(__DIR__ . '/_hub.php') ? __DIR__ . '/_hub.php' : dirname(__DIR__) . '/static/api/_hub.php';
 
 header('Content-Type: application/json; charset=utf-8');
