@@ -4,15 +4,19 @@
 declare(strict_types=1);
 
 /**
- * «Заказчик» для страницы CRM в пульте: либо настоящий заказчик с рекламными страницами
- * (_lp-clients.json), либо сам сайт движка (alfimov.kz, metalbaza.kz) — для заявок с него самого,
- * не с рекламных страниц. У сайта kind = 'site': своя группа и свой журнал заявок уже есть в его
- * собственной админке, здесь только подключение CRM.
+ * «Заказчик» для страницы CRM в пульте: настоящий заказчик с рекламными страницами (_lp-clients.json,
+ * kind = 'lp'), сам сайт движка (alfimov.kz, metalbaza.kz; kind = 'site') — для заявок с него самого,
+ * не с рекламных страниц, — или внешний сайт заказчика не на нашем движке (ext-clients.json пульта,
+ * _ext.php; kind = 'ext') — его собственные формы шлют заявку нам кросс-доменно на hub/ext-lead.php.
+ * У 'site' своя группа и свой журнал заявок уже есть в его собственной админке, здесь только CRM.
+ * У 'ext' своя группа и журнал — здесь же (у сайта своей админки нет), как у 'lp'.
  */
 function pult_client(string $slug): ?array
 {
     foreach (pult_landings() as $c) if ($c['slug'] === $slug) return $c;
     foreach (pult_sites() as $s) if ($s['host'] === $slug) return ['slug' => $s['host'], 'name' => $s['brand'], 'site' => $s['host'], 'pages' => [], 'kind' => 'site'];
+    $ext = ext_clients()[$slug] ?? null;
+    if ($ext !== null) return ['slug' => $slug, 'name' => (string) $ext['name'], 'site' => (string) ($ext['origin'] ?? $slug), 'pages' => [], 'kind' => 'ext'];
     return null;
 }
 
@@ -88,7 +92,8 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
     $log = $log ? '<h2>Последние передачи в CRM</h2><div class="scroll"><table><tr><th>Когда</th><th>CRM</th><th>Итог</th></tr>' . $log . '</table></div>'
         : '<p class="muted">Заявки в CRM пока не передавались.</p>';
 
-    $isSite = ($client['kind'] ?? '') === 'site';
+    $kind = (string) ($client['kind'] ?? 'lp');
+    $isSite = $kind === 'site';
     $flash = $msg ? '<p class="flash ' . ($good ? 'ok' : 'bad') . '">' . pult_h($msg) . '</p>' : '';
     $enabled = crm_enabled($c);
     $tools = $enabled
@@ -103,14 +108,18 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         . 'document.querySelectorAll("[data-for]").forEach(function(e){var k=e.getAttribute("data-for").split(" ");e.hidden=!(k.indexOf(v)>=0);e.querySelectorAll("input,select").forEach(function(i){i.disabled=e.hidden})});'
         . 'var h=document.querySelector("[name=host]");if(h)h.placeholder=v==="kommo"?"guestory.kommo.com":"guestory.amocrm.ru"}t.addEventListener("change",f);f()})()</script>';
 
-    $top = $isSite
-        ? '<div class="muted">Заявки с самого сайта ' . pult_h($client['site']) . ' (не с рекламных страниц) — своя группа Telegram '
-            . 'и журнал заявок у сайта в его собственной админке; здесь только подключение CRM.</div>'
-        : '<div class="muted">Рекламные страницы на ' . pult_h($client['site']) . '</div><div class="row">' . $pages . '</div>'
-            . pult_client_tg($client) . pult_client_leads($client);
+    $top = match ($kind) {
+        'site' => '<div class="muted">Заявки с самого сайта ' . pult_h($client['site']) . ' (не с рекламных страниц) — своя группа Telegram '
+            . 'и журнал заявок у сайта в его собственной админке; здесь только подключение CRM.</div>',
+        'ext' => '<div class="muted">Внешний сайт ' . pult_h($client['site']) . ' (не на нашем движке) — его собственные формы шлют заявку '
+            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_client_leads($client),
+        default => '<div class="muted">Рекламные страницы на ' . pult_h($client['site']) . '</div><div class="row">' . $pages . '</div>'
+            . pult_client_tg($client) . pult_client_leads($client),
+    };
     $crmWho = $isSite ? 'CRM' : 'CRM заказчика';
 
-    pult_page(($isSite ? 'Сайт ' : 'Заказчик ') . $client['name'] . ' — пульт', $css . '<div class="wrap"><div class="top"><h1>' . pult_h($client['name']) . '</h1>'
+    $titlePrefix = ['site' => 'Сайт ', 'ext' => 'Внешний сайт '][$kind] ?? 'Заказчик ';
+    pult_page($titlePrefix . $client['name'] . ' — пульт', $css . '<div class="wrap"><div class="top"><h1>' . pult_h($client['name']) . '</h1>'
         . '<a class="btn" href="/">← Пульт</a></div>' . $flash . $top
         . '<h2>Куда передавать заявки</h2><p class="muted">Заявка всегда приходит в Telegram. Если подключить ' . pult_h($crmWho) . ', она ещё создаст там сделку с контактом, '
         . 'ответами из опроса и метками рекламы (UTM). Если CRM не ответит, заявку в Telegram вы всё равно получите, а об ошибке напишет бот.</p>'
@@ -129,7 +138,7 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         . '<span class="hint">Куда отправлять заявку POST-запросом (JSON): Make, Zapier, n8n, своя CRM.</span></label>'
         . '<div data-for="kommo amocrm bitrix24">' . $stages . $users . $listsHint . '</div>'
         . '<div class="row"><button class="btn main" name="do" value="crm_save" type="submit">Сохранить</button></div>' . $tools . '</form>'
-        . $log . ($isSite ? '' : pult_client_capi($client) . pult_client_links($client)) . '</div>' . $js);
+        . $log . ($kind === 'lp' ? pult_client_capi($client) . pult_client_links($client) : '') . '</div>' . $js);
 }
 
 /** Действия со страницы заказчика. */
@@ -235,12 +244,14 @@ function pult_client_links(array $client): string
         . 'navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){b.textContent="скопировано";setTimeout(function(){b.textContent=t},1500)})})})</script>';
 }
 
-/** Telegram-группа заказчика: привязана ли (бот хранит привязку в файле, путь к нему — в tg-sites/lp-<заказчик>.json). */
+/** Telegram-группа заказчика: привязана ли (бот хранит привязку в файле, путь к нему — в
+ * tg-sites/lp-<заказчик>.json у рекламных страниц или tg-sites/ext-<заказчик>.json у внешних сайтов). */
 function pult_client_tg(array $client): string
 {
-    $reg = json_decode((string) @file_get_contents(pult_base() . '/tg-sites/lp-' . $client['slug'] . '.json'), true);
+    $ext = ($client['kind'] ?? '') === 'ext';
+    $reg = json_decode((string) @file_get_contents(pult_base() . '/tg-sites/' . ($ext ? 'ext-' : 'lp-') . $client['slug'] . '.json'), true);
     $st = is_array($reg) && !empty($reg['state']) ? json_decode((string) @file_get_contents((string) $reg['state']), true) : null;
-    $how = 'В боте заявок: «🔗 Привязать группу» → выбрать «реклама ' . pult_h($client['name']) . '» → добавить бота в группу и написать там PIN.';
+    $how = 'В боте заявок: «🔗 Привязать группу» → выбрать «' . ($ext ? 'сайт ' : 'реклама ') . pult_h($client['name']) . '» → добавить бота в группу и написать там PIN.';
     if (!is_array($reg)) return '<p class="muted">Telegram: бот ещё не знает этого заказчика — появится после первой заявки или сообщения боту.</p>';
     if (!empty($st['lead_chat'])) return '<p><span class="pill ok">Telegram: группа «' . pult_h($st['lead_title'] ?? 'группа') . '»</span> '
         . '<span class="muted">заявки идут вам в личку и в эту группу</span></p>';

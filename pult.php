@@ -595,6 +595,32 @@ function pult_dashboard(string $msg = ''): void
     }
     $lp = $lp ? '<h2>Рекламные страницы заказчиков</h2><div class="grid">' . $lp . '</div>' : '';
 
+    $extCards = '';
+    foreach (ext_clients() as $slug => $ec) {
+        $crm = crm_config($slug);
+        $crm_pill = crm_enabled($crm) ? '<span class="pill ok">CRM: ' . pult_h(CRM_TYPES[$crm['type']]) . '</span>' : '<span class="pill">CRM не подключена</span>';
+        $endpoint = HUB_URL . '/ext-lead.php?c=' . rawurlencode($slug);
+        $extCards .= '<div class="card"><h3>' . pult_h((string) $ec['name']) . '</h3><div class="muted">' . pult_h((string) $ec['origin']) . '</div>'
+            . '<div class="pills">' . $crm_pill . '</div>'
+            . '<div class="row"><a class="btn main" href="/?p=client&amp;c=' . pult_h($slug) . '">Настройки и CRM</a>'
+            . '<button class="btn" type="button" data-copy="' . pult_h($endpoint) . '">Скопировать адрес приёма</button>'
+            . '<form method="post" style="margin:0" onsubmit="return confirm(\'Убрать этот внешний сайт из пульта?\')">'
+            . '<input type="hidden" name="do" value="ext_remove"><input type="hidden" name="slug" value="' . pult_h($slug) . '">'
+            . '<button class="link" type="submit">убрать</button></form></div></div>';
+    }
+    $ext = '<h2>Внешние сайты (свои формы заявок)</h2>'
+        . '<p class="muted">Для сайтов не на нашем движке (своя CMS/код, например Next.js) — их форма отправляет POST на адрес приёма ниже '
+        . '(поля: name, phone, message, необязательно product и page_title; антиспам — скрытое поле website и поле ts с временем в мс, как у остальных форм). '
+        . 'CORS разрешён только для адреса сайта.</p>'
+        . ($extCards !== '' ? '<div class="grid">' . $extCards . '</div>' : '<p class="muted">Внешних сайтов пока нет.</p>')
+        . '<form class="inline" method="post"><input type="hidden" name="do" value="ext_add">'
+        . '<input name="name" placeholder="имя, например Guestory" required style="flex:1;min-width:160px">'
+        . '<input name="slug" placeholder="код (необязательно)" style="flex:1;min-width:140px">'
+        . '<input name="origin" placeholder="https://guestory.kz" required style="flex:1;min-width:220px">'
+        . '<button class="btn" type="submit">Добавить внешний сайт</button></form>'
+        . '<script>document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t=b.textContent;'
+        . 'navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function(){b.textContent="скопировано";setTimeout(function(){b.textContent=t},1500)})})})</script>';
+
     $rows = '';
     $sites = pult_sites();
     foreach ($mon['domains'] ?? [] as $dom => $x) {
@@ -626,6 +652,6 @@ function pult_dashboard(string $msg = ''): void
     pult_page('Пульт ALFIMOV', '<div class="wrap"><div class="top"><h1>Пульт ALFIMOV</h1>'
         . '<form method="post" style="margin:0;display:flex;gap:8px"><button class="btn" type="submit" name="do" value="logout">Выйти</button>'
         . '<button class="btn" type="submit" name="do" value="logout_all" onclick="return confirm(\'Выйти на всех устройствах?\')">Выйти везде</button></form></div>'
-        . '<h2>Сайты</h2><div class="grid">' . $cards . '</div>' . $lp . pult_foreign_leads_block() . pult_clarity_block($msg) . $mon_html . $csp . '</div>');
+        . '<h2>Сайты</h2><div class="grid">' . $cards . '</div>' . $lp . $ext . pult_foreign_leads_block() . pult_clarity_block($msg) . $mon_html . $csp . '</div>');
 }
 

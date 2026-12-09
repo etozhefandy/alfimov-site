@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/pult.php';
 require is_file(__DIR__ . '/_crm.php') ? __DIR__ . '/_crm.php' : dirname(__DIR__) . '/static/api/_crm.php';
+require is_file(__DIR__ . '/_ext.php') ? __DIR__ . '/_ext.php' : dirname(__DIR__) . '/static/api/_ext.php';
 require is_file(__DIR__ . '/_foreign_leads.php') ? __DIR__ . '/_foreign_leads.php' : dirname(__DIR__) . '/static/api/_foreign_leads.php';
 require is_file(__DIR__ . '/_csp.php') ? __DIR__ . '/_csp.php' : dirname(__DIR__) . '/static/api/_csp.php';
 require is_file(__DIR__ . '/_hub.php') ? __DIR__ . '/_hub.php' : dirname(__DIR__) . '/static/api/_hub.php';
@@ -76,6 +77,26 @@ if ($do === 'watch' || $do === 'unwatch') {
     if ($do === 'unwatch') $extra = array_values(array_diff($extra, [$d]));
     pult_write('domains', ['extra' => array_values(array_unique($extra))]);
     pult_monitor(true);
+    header('Location: /', true, 303);
+    exit;
+}
+if ($do === 'ext_add') {
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $origin = ext_origin_norm((string) ($_POST['origin'] ?? ''));
+    $slug = ext_slugify((string) ($_POST['slug'] ?? '')) ?: ext_slugify($name);
+    if ($name !== '' && $origin !== '' && $slug !== '') {
+        $all = ext_clients();
+        $all[$slug] = ['name' => $name, 'origin' => $origin];
+        ext_clients_save($all);
+    }
+    header('Location: /', true, 303);
+    exit;
+}
+if ($do === 'ext_remove') {
+    $slug = (string) ($_POST['slug'] ?? '');
+    $all = ext_clients();
+    unset($all[$slug]);
+    ext_clients_save($all);
     header('Location: /', true, 303);
     exit;
 }

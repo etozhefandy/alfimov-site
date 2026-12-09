@@ -9,8 +9,9 @@ DirectoryIndex index.php
   RewriteCond %{HTTPS} off
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # снаружи открываются только сам пульт, robots.txt, version.txt и favicon.svg — остальные файлы в папке (если вдруг остались) не видны
-  RewriteCond %{REQUEST_URI} !^/(index\.php|robots\.txt|version\.txt|favicon\.svg)?$
+  # снаружи открываются сам пульт, robots.txt, version.txt, favicon.svg и ext-lead.php (приём заявок с
+  # внешних сайтов заказчиков — публичный, кросс-доменный) — остальные файлы в папке не видны
+  RewriteCond %{REQUEST_URI} !^/(index\.php|robots\.txt|version\.txt|favicon\.svg|ext-lead\.php)?$
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteCond %{REQUEST_URI} !^/$
