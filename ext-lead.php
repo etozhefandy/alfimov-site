@@ -28,8 +28,11 @@ function ext_reply(bool $ok, int $code = 200): void
 $slug = (string) ($_GET['c'] ?? $_POST['client'] ?? '');
 $client = ext_clients()[$slug] ?? null;
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-$allowed = $client !== null && ext_origin_ok((string) ($client['origin'] ?? ''), $origin);
-if ($allowed) {
+// Доверенный серверный вызов (например guestory-api, не браузер клиента) — опознаётся по общему
+// секрету в заголовке, подтверждает подлинность не хуже Origin, и не обязан его присылать вовсе.
+$trustedServer = $client !== null && ext_secret_ok($slug, (string) ($_SERVER['HTTP_X_GUESTORY_SECRET'] ?? ''));
+$allowed = $client !== null && ($trustedServer || ext_origin_ok((string) ($client['origin'] ?? ''), $origin));
+if ($allowed && $origin !== '') {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
 }
@@ -45,15 +48,22 @@ if ($client === null) ext_reply(false, 404);
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') ext_reply(false, 405);
 if (!$allowed) ext_reply(false, 403);
 
-// Антиспам: скрытое поле должно быть пустым, форма не может быть заполнена быстрее 2 секунд.
-if (trim((string) ($_POST['website'] ?? '')) !== '') ext_reply(true);
-$ts = (int) ($_POST['ts'] ?? 0);
-if ($ts > 0 && (microtime(true) * 1000 - $ts) < 2000) ext_reply(true);
+// Антиспам (только для браузерных вызовов — honeypot и тайминг рассчитаны на форму в браузере;
+// доверенный серверный вызов их не проходит и в них не нуждается, подлинность уже подтверждена секретом).
+if (!$trustedServer) {
+    if (trim((string) ($_POST['website'] ?? '')) !== '') ext_reply(true);
+    $ts = (int) ($_POST['ts'] ?? 0);
+    if ($ts > 0 && (microtime(true) * 1000 - $ts) < 2000) ext_reply(true);
+}
 
 if (trim((string) ($_POST['name'] ?? '')) === '') ext_reply(false, 422);
 $phone = lead_phone(mb_substr((string) ($_POST['phone'] ?? ''), 0, 80));
 if ($phone === null) ext_reply(false, 422);
 if (lead_rate_limited(5, 'ext-' . $slug)) ext_reply(false, 429);
+
+// Повтор того же серверного вызова (после обрыва соединения) — уже обработан, второй раз не заводим.
+$externalId = $trustedServer ? trim((string) ($_POST['external_id'] ?? '')) : '';
+if ($externalId !== '' && ext_seen_before($slug, $externalId)) ext_reply(true);
 
 ext_register_sites();
 $geo = lead_geo((string) ($_SERVER['REMOTE_ADDR'] ?? ''));

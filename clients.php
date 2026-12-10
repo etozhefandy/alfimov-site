@@ -112,7 +112,7 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         'site' => '<div class="muted">Заявки с самого сайта ' . pult_h($client['site']) . ' (не с рекламных страниц) — своя группа Telegram '
             . 'и журнал заявок у сайта в его собственной админке; здесь только подключение CRM.</div>',
         'ext' => '<div class="muted">Внешний сайт ' . pult_h($client['site']) . ' (не на нашем движке) — его собственные формы шлют заявку '
-            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_ext_crm_alias($client) . pult_client_leads($client),
+            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_ext_crm_alias($client) . pult_ext_secret($client) . pult_client_leads($client),
         default => '<div class="muted">Рекламные страницы на ' . pult_h($client['site']) . '</div><div class="row">' . $pages . '</div>'
             . pult_client_tg($client) . pult_client_leads($client),
     };
@@ -153,6 +153,14 @@ function pult_client_action(array $client, string $do, array $post): void
             ext_clients_save($all);
         }
         pult_client_page($client, 'Сохранено.');
+    }
+    if ($do === 'ext_secret_gen') {
+        $all = ext_clients();
+        if (isset($all[$slug])) {
+            $all[$slug]['secret'] = bin2hex(random_bytes(24));
+            ext_clients_save($all);
+        }
+        pult_client_page($client, 'Новый секрет сгенерирован — он показан на странице, скопируйте его для разработчика. Старый больше не действует.');
     }
     if ($do === 'crm_save') {
         [$cfg, $err] = pult_crm_from_form(crm_config($slug), $post);
@@ -283,6 +291,23 @@ function pult_ext_crm_alias(array $client): string
         . 'Удобно, если это тот же заказчик, что и в рекламе — не заводить в Kommo второй токен на тот же аккаунт. '
         . 'Оставьте пустым — своё подключение CRM этого сайта, форма ниже.</span></label>'
         . '<div class="row"><button class="btn" name="do" value="ext_crm_as" type="submit">Сохранить</button></div></form>';
+}
+
+/** Секрет для доверенных серверных вызовов этого сайта (заявку шлёт сервер заказчика после своего
+ * сохранения, а не форма прямо из браузера посетителя) — заголовком X-Guestory-Secret. Такой вызов
+ * не обязан проходить honeypot/тайминг, рассчитанные на форму в браузере. */
+function pult_ext_secret(array $client): string
+{
+    $slug = $client['slug'];
+    $secret = ext_secret($slug);
+    $value = $secret !== '' ? '<code style="user-select:all">' . pult_h($secret) . '</code>' : '<span class="muted">не задан</span>';
+    return '<div class="card" style="max-width:480px;margin:10px 0 0">'
+        . '<p>Секрет для серверных вызовов (минуя браузер посетителя): ' . $value . '</p>'
+        . '<p class="hint">Нужен, только если заявки присылает сервер заказчика сам (не форма из браузера) — '
+        . 'заголовком <code>X-Guestory-Secret</code>. Отдайте это значение разработчику сайта.</p>'
+        . '<form method="post"><input type="hidden" name="c" value="' . pult_h($slug) . '">'
+        . '<button class="btn" name="do" value="ext_secret_gen" type="submit">'
+        . ($secret !== '' ? 'Сгенерировать новый (старый перестанет работать)' : 'Сгенерировать секрет') . '</button></form></div>';
 }
 
 /** Meta Conversions API: пиксель, токен, тестовый код. */
