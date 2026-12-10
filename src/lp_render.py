@@ -31,8 +31,11 @@ def md(text):
     return "".join(f"<b>{e(p)}</b>" if i % 2 else e(p) for i, p in enumerate(parts))
 
 
-def _wa(text, label, cls="btn btn-wa", icon=True):
-    return f'<a class="{cls}" href="#" data-wa="{e(text)}">{WA_ICON if icon else ""}{e(label)}</a>'
+def _wa(text, label, cls="btn btn-wa", icon=True, phone=""):
+    """phone — свой номер WhatsApp для этой страницы (`data-wa-phone`), если у клиента на разных страницах
+    разные номера (например, «услуги» и «обучение» у rinnovatsiya); пусто — берётся общий WA_PHONE из lp.js."""
+    attr = f' data-wa-phone="{e(phone)}"' if phone else ""
+    return f'<a class="{cls}" href="#" data-wa="{e(text)}"{attr}>{WA_ICON if icon else ""}{e(label)}</a>'
 
 
 def _contact_name(p):
@@ -45,7 +48,7 @@ def _contact(p, label, cls="btn btn-wa", icon=True):
     if p.get("tg"):
         cls = cls.replace("btn-wa", "btn-tg") if "btn-wa" in cls else cls
         return f'<a class="{cls}" href="#" data-tg="{e(p["tg"])}">{TG_ICON if icon else ""}{e(label)}</a>'
-    return _wa(p["wa"], label, cls, icon)
+    return _wa(p["wa"], label, cls, icon, phone=p.get("wa_phone", ""))
 
 
 def _facts(items):
@@ -121,7 +124,7 @@ def _quiz(p):
         <div class="big">✅</div>
         <h3>Заявка отправлена</h3>
         <p>{e(qz["done"])}</p>
-        {_contact(p, f"Написать в {name}", icon=False) if p.get("tg") else _wa(qz["done_wa"], f"Написать в {name}", icon=False)}
+        {_contact(p, f"Написать в {name}", icon=False) if p.get("tg") else _wa(qz["done_wa"], f"Написать в {name}", icon=False, phone=p.get("wa_phone", ""))}
       </div>
     </template>
   </div>
