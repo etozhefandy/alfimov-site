@@ -9,6 +9,13 @@
 // Все функции пульта — с префиксом pult_: в одном запросе с ними работает код движка сайта.
 declare(strict_types=1);
 date_default_timezone_set('Asia/Almaty');
+// Пульт выложен плоской папкой (deploy-hub.sh) — относительный путь-по-умолчанию в tg_hub_dir()/
+// tg_data_dir() (static/api/_tg.php) для неё не подходит (рассчитан на обычный сайт движка, папка
+// глубже). Поэтому здесь — те же пути, что реально использует alfimov.kz: общий список сайтов бота
+// и его данные лежат у него в корне (httpdocs), не меняются годами. Если когда-нибудь зададите
+// ALFIMOV_TG_HUB/ALFIMOV_DATA по-настоящему на хостинге — эти строки их не перезапишут.
+if (!getenv('ALFIMOV_TG_HUB')) putenv('ALFIMOV_TG_HUB=/var/www/vhosts/alfimov.kz/httpdocs');
+if (!getenv('ALFIMOV_DATA')) putenv('ALFIMOV_DATA=/var/www/vhosts/alfimov.kz/httpdocs/alfimov-data');
 require_once is_file(__DIR__ . '/_net.php') ? __DIR__ . '/_net.php' : dirname(__DIR__) . '/static/api/_net.php';
 
 const PULT_COOKIE = 'pult_s';
