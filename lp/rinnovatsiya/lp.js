@@ -2,7 +2,8 @@
 (function () {
   // ---- настройки заказчика
   var PIXEL_ID = '1574143434553135'; // ID пикселя rinnovatsiya из Events Manager
-  var WA_PHONE = '77052335050';      // WhatsApp rinnovatsiya
+  var WA_PHONE = '77084784825';      // WhatsApp rinnovatsiya — общий номер по умолчанию (обучение); у страницы
+                                      // «услуги» свой номер через data-wa-phone (см. lp_render.py: _wa())
   var CLARITY_ID = '';               // проект Microsoft Clarity «rinnovatsiya LP»; пусто — не грузится
   var CLIENT = 'rinnovatsiya';
 
@@ -45,9 +46,10 @@
     if (window.fbq) fbq('track', name, params || {}, id ? { eventID: id } : undefined);
   }
 
-  // ---- WhatsApp: готовый текст по странице, событие Contact
+  // ---- WhatsApp: готовый текст по странице, событие Contact. Свой номер на кнопке (data-wa-phone, например
+  // у страницы «услуги» — отдельный от «обучения») важнее общего WA_PHONE.
   document.querySelectorAll('[data-wa]').forEach(function (a) {
-    a.href = 'https://wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
+    a.href = 'https://wa.me/' + (a.getAttribute('data-wa-phone') || WA_PHONE) + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
     a.target = '_blank';
     a.rel = 'noopener';
     a.addEventListener('click', function () { track('Contact', { content_name: page }); mark('whatsapp'); });
@@ -175,7 +177,7 @@
           form.innerHTML = document.getElementById('quiz-done').innerHTML;
           form.scrollIntoView({ behavior: 'smooth', block: 'center' });
           document.querySelectorAll('#quiz [data-wa]').forEach(function (a) {
-            a.href = 'https://wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
+            a.href = 'https://wa.me/' + (a.getAttribute('data-wa-phone') || WA_PHONE) + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
             a.target = '_blank';
           });
           return;
