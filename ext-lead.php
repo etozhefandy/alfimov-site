@@ -68,7 +68,7 @@ echo json_encode(['ok' => true]);
 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 else { header('Connection: close'); header('Content-Length: ' . ob_get_length()); @ob_end_flush(); @flush(); }
 
-$r = crm_send($slug, $data);
+$r = crm_send(ext_crm_slug($slug), $data);
 hub_lead_add($data, true, $r);
 if ($status = ext_crm_status_text($slug, $r)) {
     tg_on_site(ext_tg_site($slug), fn() => tg_edit_lead($sent, $text . "\n\n" . $status));

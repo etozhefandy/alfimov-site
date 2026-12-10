@@ -53,6 +53,14 @@ function ext_origin_ok(string $allowed, string $origin): bool
     return $allowed !== '' && strtolower(rtrim($origin, '/')) === strtolower(rtrim($allowed, '/'));
 }
 
+/** Код раздела, чьё подключение CRM реально использовать для заявок этого внешнего сайта — свой же код,
+ * если в ext-clients.json для него не задано поле crm_as (общее подключение с другим разделом, например
+ * с рекламными страницами того же заказчика — чтобы не заводить для Kommo второй токен на тот же аккаунт). */
+function ext_crm_slug(string $slug): string
+{
+    return (string) (ext_clients()[$slug]['crm_as'] ?? $slug);
+}
+
 function ext_tg_site(string $slug): array
 {
     $c = ext_clients()[$slug] ?? ['name' => $slug];
@@ -107,7 +115,7 @@ function ext_crm_status_text(string $slug, array $r): ?string
 {
     if (!empty($r['skipped'])) return null;
     if (!empty($r['ok'])) {
-        $type = CRM_TYPES[crm_config($slug)['type'] ?? ''] ?? 'CRM';
+        $type = CRM_TYPES[crm_config(ext_crm_slug($slug))['type'] ?? ''] ?? 'CRM';
         return '✅ Заявка ушла в ' . $type . (!empty($r['id']) ? " · №{$r['id']}" : '');
     }
     $name = (string) (ext_clients()[$slug]['name'] ?? $slug);

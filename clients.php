@@ -112,7 +112,7 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         'site' => '<div class="muted">Заявки с самого сайта ' . pult_h($client['site']) . ' (не с рекламных страниц) — своя группа Telegram '
             . 'и журнал заявок у сайта в его собственной админке; здесь только подключение CRM.</div>',
         'ext' => '<div class="muted">Внешний сайт ' . pult_h($client['site']) . ' (не на нашем движке) — его собственные формы шлют заявку '
-            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_client_leads($client),
+            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_ext_crm_alias($client) . pult_client_leads($client),
         default => '<div class="muted">Рекламные страницы на ' . pult_h($client['site']) . '</div><div class="row">' . $pages . '</div>'
             . pult_client_tg($client) . pult_client_leads($client),
     };
@@ -145,6 +145,15 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
 function pult_client_action(array $client, string $do, array $post): void
 {
     $slug = $client['slug'];
+    if ($do === 'ext_crm_as') {
+        $all = ext_clients();
+        if (isset($all[$slug])) {
+            $as = trim((string) ($post['crm_as'] ?? ''));
+            if ($as !== '') $all[$slug]['crm_as'] = $as; else unset($all[$slug]['crm_as']);
+            ext_clients_save($all);
+        }
+        pult_client_page($client, 'Сохранено.');
+    }
     if ($do === 'crm_save') {
         [$cfg, $err] = pult_crm_from_form(crm_config($slug), $post);
         if ($err) pult_client_page($client, $err, false);
@@ -256,6 +265,24 @@ function pult_client_tg(array $client): string
     if (!empty($st['lead_chat'])) return '<p><span class="pill ok">Telegram: группа «' . pult_h($st['lead_title'] ?? 'группа') . '»</span> '
         . '<span class="muted">заявки идут вам в личку и в эту группу</span></p>';
     return '<p><span class="pill warn">Telegram: группа не привязана</span> <span class="muted">заявки идут только вам в личку. ' . $how . '</span></p>';
+}
+
+/** У внешнего сайта: слать заявки в то же подключение CRM, что у другого раздела (код), вместо
+ * отдельного токена на тот же аккаунт — например в Kommo рекламных страниц того же заказчика. */
+function pult_ext_crm_alias(array $client): string
+{
+    $slug = $client['slug'];
+    $as = (string) (ext_clients()[$slug]['crm_as'] ?? '');
+    $note = $as !== '' ? '<p class="muted">Сейчас заявки с этого сайта идут в CRM раздела «' . pult_h($as)
+        . '» (<a href="/?p=client&amp;c=' . pult_h($as) . '">его настройки CRM</a>) — форма «CRM заказчика» ниже для него не используется.</p>' : '';
+    return $note . '<form method="post" class="card" style="max-width:480px;margin:10px 0 0">'
+        . '<input type="hidden" name="c" value="' . pult_h($slug) . '">'
+        . '<label>Использовать подключение CRM другого раздела (необязательно)'
+        . '<input name="crm_as" value="' . pult_h($as) . '" placeholder="например guestory">'
+        . '<span class="hint">Код того раздела — он виден в адресе его страницы в пульте (/?p=client&c=<b>код</b>). '
+        . 'Удобно, если это тот же заказчик, что и в рекламе — не заводить в Kommo второй токен на тот же аккаунт. '
+        . 'Оставьте пустым — своё подключение CRM этого сайта, форма ниже.</span></label>'
+        . '<div class="row"><button class="btn" name="do" value="ext_crm_as" type="submit">Сохранить</button></div></form>';
 }
 
 /** Meta Conversions API: пиксель, токен, тестовый код. */
