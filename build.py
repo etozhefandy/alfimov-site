@@ -293,6 +293,30 @@ def lead_form(c, source, title=None, lead=None, num="→", links=False):
 </section>"""
 
 
+def offer_form(c):
+    """Форма заявки посреди статьи блога (движок: _blog/offer.php ставит её туда, докуда ещё дочитывает большинство).
+    Метки %%TITLE%% %%LEAD%% %%BUTTON%% %%PRODUCT%% подставляет движок из site_article_offer() (_blog/popup.php)."""
+    ui = c.UI
+    return f"""
+<aside class="art-offer" aria-label="Заявка">
+  <p class="art-offer-title">%%TITLE%%</p>
+  <p class="art-offer-lead">%%LEAD%%</p>
+  <form class="form" action="/api/send.php" method="post" data-ok="{e(ui['form_ok'])}" data-err="{e(ui['form_err'])}" data-sending="{e(ui['form_sending'])}">
+    <input type="hidden" name="source" value="%%SOURCE%%">
+    <input type="hidden" name="product" value="%%PRODUCT%%">
+    <input type="hidden" name="lang" value="{c.LANG}">
+    <input type="hidden" name="ts" value="">
+    <div class="hp" aria-hidden="true"><label>Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+    <div class="art-offer-row">
+      <label class="fld"><span>{e(ui['form_name'])}</span><input type="text" name="name" required maxlength="80" autocomplete="name"></label>
+      <label class="fld"><span>{e(ui['form_phone'])}</span><input type="tel" name="contact" required maxlength="18" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone data-err="{e(ui['form_phone_err'])}"></label>
+    </div>
+    <button class="btn" type="submit">%%BUTTON%% {icon('arrow', 'ic ic-sm')}</button>
+    <p class="form-status" role="status" aria-live="polite"></p>
+  </form>
+</aside>"""
+
+
 def footer(c):
     ui = c.UI
     svc = "".join(f'<li><a href="{url(c, s["slug"])}">{e(s["name"])}</a></li>' for s in c.SERVICES)
@@ -847,6 +871,7 @@ def blog_parts():
         "blog_path": BLOG_PATH,
         "shell": shell,
         "lead_form": lead_form(c, "%%SOURCE%%", BLOG_UI["cta_title"], BLOG_UI["cta_lead"]),
+        "offer_form": offer_form(c),
         "faq_item": faq_item,
         "faq_wrap": faq_wrap.replace('<div class="faq rv"></div>', '<div class="faq rv">%%ITEMS%%</div>'),
         "icon_arrow_sm": icon("arrow", "ic ic-sm"),
@@ -867,6 +892,23 @@ BLOG_POPUP_RULES = [
     (["исследован", "анализ рынка", "аналитика рынка", "анализ конкурент"], "marketingovye-issledovaniya"),
 ]
 BLOG_POPUP_DEFAULT = "kompleksnyj-marketing"
+# Форма посреди статьи — то же правило выбора услуги, что у попапа: (заголовок, пояснение, кнопка).
+BLOG_OFFERS = {
+    "target-facebook-instagram": ("Посчитаем, сколько заявок даст таргет в Instagram вашему бизнесу",
+                                  "Бесплатно разберём вашу нишу: какой нужен бюджет, сколько будет стоить заявка и с чего начать.", "Получить расчёт"),
+    "target-tiktok": ("Посчитаем, сколько заявок даст реклама в TikTok вашему бизнесу",
+                      "Бесплатно разберём, подходит ли TikTok вашей нише, какой нужен бюджет и сколько будет стоить заявка.", "Получить расчёт"),
+    "smm": ("Разберём ваш Instagram и подскажем, что мешает ему расти",
+            "Бесплатный разбор аккаунта: оформление, контент и что поправить в первую очередь.", "Получить разбор"),
+    "kontekstnaya-reklama": ("Посчитаем бюджет на Google Ads и Яндекс Директ для вашей ниши",
+                             "Бесплатно: сколько людей ищут ваш продукт и сколько будет стоить заявка из поиска.", "Получить расчёт"),
+    "seo-prodvizhenie": ("Проверим ваш сайт и скажем, что мешает ему выйти в топ",
+                         "Бесплатный экспресс-аудит: главные ошибки и что исправить в первую очередь.", "Получить аудит"),
+    "marketingovye-issledovaniya": ("Покажем, как продвигаются ваши конкуренты",
+                                    "Бесплатный мини-обзор: где и как рекламируются конкуренты в вашей нише.", "Получить обзор"),
+    "kompleksnyj-marketing": ("Разберём ваш маркетинг и подскажем, где теряются заявки",
+                              "Бесплатная консультация: какие каналы подойдут, какой бюджет нужен и что сделать первым.", "Получить консультацию"),
+}
 
 
 def blog_popup_php():
@@ -885,6 +927,8 @@ def blog_popup_php():
 
     used = {slug for _, slug in BLOG_POPUP_RULES} | {BLOG_POPUP_DEFAULT}
     services_php = "\n".join(row(slug) for slug in used)
+    assert used <= set(BLOG_OFFERS), "blog_popup: у каждой услуги попапа должен быть текст формы в BLOG_OFFERS"
+    offers_php = "\n".join(f"    {php_str(k)} => [{php_str(t)}, {php_str(l)}, {php_str(b)}]," for k, (t, l, b) in BLOG_OFFERS.items())
     rules_php = ",\n".join(
         "    [[" + ", ".join(php_str(n) for n in needles) + "], " + php_str(slug) + "]"
         for needles, slug in BLOG_POPUP_RULES
@@ -906,7 +950,12 @@ const BLOG_POPUP_SERVICES = [
 {services_php}
 ];
 
-function site_article_popup(array $a): string
+const BLOG_OFFERS = [
+{offers_php}
+];
+
+/** Услуга по теме статьи (slug из BLOG_POPUP_SERVICES). */
+function blog_service_for(array $a): string
 {{
     // сначала ищем по одной только категории статьи — так заголовок/ключевые слова статьи про SMM,
     // упоминающие «Instagram» (это же канал SMM), не перехватывает более раннее правило про таргет;
@@ -921,6 +970,21 @@ function site_article_popup(array $a): string
             }}
         }}
     }}
+    return $slug;
+}}
+
+/** Форма заявки посреди статьи (движок: _blog/offer.php) — предложение по услуге из темы статьи. */
+function site_article_offer(array $a): ?array
+{{
+    if (($a['lang'] ?? 'ru') !== 'ru') return null;   // тексты пока только русские — в казахской статье остаётся форма в конце
+    $slug = blog_service_for($a);
+    [$title, $lead, $button] = BLOG_OFFERS[$slug] ?? BLOG_OFFERS[BLOG_POPUP_DEFAULT];
+    return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => BLOG_POPUP_SERVICES[$slug]['name'] ?? ''];
+}}
+
+function site_article_popup(array $a): string
+{{
+    $slug = blog_service_for($a);
     $s = BLOG_POPUP_SERVICES[$slug] ?? BLOG_POPUP_SERVICES[BLOG_POPUP_DEFAULT];
     $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $s['name']));
