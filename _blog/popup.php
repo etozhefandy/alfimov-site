@@ -17,15 +17,26 @@ const BLOG_POPUP_RULES = [
 ];
 const BLOG_POPUP_SERVICES = [
     'kompleksnyj-marketing' => ['name' => 'Комплексный маркетинг', 'short' => 'Маркетинг под ключ: стратегия и все каналы в одной команде.', 'url' => '/kompleksnyj-marketing/'],
-    'smm' => ['name' => 'SMM-продвижение', 'short' => 'Ведение Instagram и TikTok: стратегия, контент, рост аудитории.', 'url' => '/smm/'],
-    'target-tiktok' => ['name' => 'Таргет в TikTok', 'short' => 'Реклама в TikTok Ads: охват молодой аудитории, заявки и продажи.', 'url' => '/target-tiktok/'],
-    'target-facebook-instagram' => ['name' => 'Таргет в Facebook и Instagram', 'short' => 'Реклама в Meta: заявки, продажи и сообщения в директ и WhatsApp.', 'url' => '/target-facebook-instagram/'],
     'marketingovye-issledovaniya' => ['name' => 'Маркетинговые исследования', 'short' => 'Анализ рынка, конкурентов и аудитории перед запуском и ростом.', 'url' => '/marketingovye-issledovaniya/'],
+    'target-facebook-instagram' => ['name' => 'Таргет в Facebook и Instagram', 'short' => 'Реклама в Meta: заявки, продажи и сообщения в директ и WhatsApp.', 'url' => '/target-facebook-instagram/'],
     'seo-prodvizhenie' => ['name' => 'SEO-продвижение', 'short' => 'Вывод сайта в топ Google и Яндекса по запросам вашего бизнеса.', 'url' => '/seo-prodvizhenie/'],
+    'target-tiktok' => ['name' => 'Таргет в TikTok', 'short' => 'Реклама в TikTok Ads: охват молодой аудитории, заявки и продажи.', 'url' => '/target-tiktok/'],
     'kontekstnaya-reklama' => ['name' => 'Контекстная реклама', 'short' => 'Google Ads и Яндекс Директ: заявки от тех, кто уже ищет ваш продукт.', 'url' => '/kontekstnaya-reklama/'],
+    'smm' => ['name' => 'SMM-продвижение', 'short' => 'Ведение Instagram и TikTok: стратегия, контент, рост аудитории.', 'url' => '/smm/'],
 ];
 
-function site_article_popup(array $a): string
+const BLOG_OFFERS = [
+    'target-facebook-instagram' => ['Посчитаем, сколько заявок даст таргет в Instagram вашему бизнесу', 'Бесплатно разберём вашу нишу: какой нужен бюджет, сколько будет стоить заявка и с чего начать.', 'Получить расчёт'],
+    'target-tiktok' => ['Посчитаем, сколько заявок даст реклама в TikTok вашему бизнесу', 'Бесплатно разберём, подходит ли TikTok вашей нише, какой нужен бюджет и сколько будет стоить заявка.', 'Получить расчёт'],
+    'smm' => ['Разберём ваш Instagram и подскажем, что мешает ему расти', 'Бесплатный разбор аккаунта: оформление, контент и что поправить в первую очередь.', 'Получить разбор'],
+    'kontekstnaya-reklama' => ['Посчитаем бюджет на Google Ads и Яндекс Директ для вашей ниши', 'Бесплатно: сколько людей ищут ваш продукт и сколько будет стоить заявка из поиска.', 'Получить расчёт'],
+    'seo-prodvizhenie' => ['Проверим ваш сайт и скажем, что мешает ему выйти в топ', 'Бесплатный экспресс-аудит: главные ошибки и что исправить в первую очередь.', 'Получить аудит'],
+    'marketingovye-issledovaniya' => ['Покажем, как продвигаются ваши конкуренты', 'Бесплатный мини-обзор: где и как рекламируются конкуренты в вашей нише.', 'Получить обзор'],
+    'kompleksnyj-marketing' => ['Разберём ваш маркетинг и подскажем, где теряются заявки', 'Бесплатная консультация: какие каналы подойдут, какой бюджет нужен и что сделать первым.', 'Получить консультацию'],
+];
+
+/** Услуга по теме статьи (slug из BLOG_POPUP_SERVICES). */
+function blog_service_for(array $a): string
 {
     // сначала ищем по одной только категории статьи — так заголовок/ключевые слова статьи про SMM,
     // упоминающие «Instagram» (это же канал SMM), не перехватывает более раннее правило про таргет;
@@ -40,6 +51,21 @@ function site_article_popup(array $a): string
             }
         }
     }
+    return $slug;
+}
+
+/** Форма заявки посреди статьи (движок: _blog/offer.php) — предложение по услуге из темы статьи. */
+function site_article_offer(array $a): ?array
+{
+    if (($a['lang'] ?? 'ru') !== 'ru') return null;   // тексты пока только русские — в казахской статье остаётся форма в конце
+    $slug = blog_service_for($a);
+    [$title, $lead, $button] = BLOG_OFFERS[$slug] ?? BLOG_OFFERS[BLOG_POPUP_DEFAULT];
+    return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => BLOG_POPUP_SERVICES[$slug]['name'] ?? ''];
+}
+
+function site_article_popup(array $a): string
+{
+    $slug = blog_service_for($a);
     $s = BLOG_POPUP_SERVICES[$slug] ?? BLOG_POPUP_SERVICES[BLOG_POPUP_DEFAULT];
     $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $s['name']));
