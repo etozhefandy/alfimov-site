@@ -646,11 +646,6 @@ section[id] { scroll-margin-top: 72px; }
 .js .flow.in li::after { background: var(--blue); border-color: var(--blue); transition-delay: calc(var(--i, 0) * .3s + .4s); }
 
 /* цепочка в блоке «Автоматизация»: стрелки «перекачивают» по очереди */
-.pipe-arrow { display: inline-block; animation: pipe-pulse 4.8s ease-in-out infinite; }
-.pipe-arrow:nth-of-type(2) { animation-delay: .4s; } .pipe-arrow:nth-of-type(3) { animation-delay: .8s; }
-.pipe-arrow:nth-of-type(4) { animation-delay: 1.2s; } .pipe-arrow:nth-of-type(5) { animation-delay: 1.6s; }
-.pipe-arrow:nth-of-type(6) { animation-delay: 2s; } .pipe-arrow:nth-of-type(7) { animation-delay: 2.4s; }
-@keyframes pipe-pulse { 0%, 30%, 100% { opacity: .35; transform: none; } 12% { opacity: 1; transform: translateX(3px); } }
 
 /* шапка: полоска прочитанного снизу; при прокрутке вниз прячется, вверх — возвращается */
 .hdr { transition: transform .3s var(--ease); }
@@ -691,3 +686,23 @@ section[id] { scroll-margin-top: 72px; }
   .js .hx h1.type .tw { opacity: 1; transform: none; filter: none; animation: none; }
   .js .hx h1.type em { animation: none; background-size: 100% 3px; }
 }
+
+/* «Подход» голосом практика: настоящий кейс, одна крупная цифра, схема — по раскрытию (ТЗ 13.12.2026). */
+.ap { max-width: 860px; }
+.ap-date { margin: 0 0 24px; font-size: 15px; color: var(--muted); }
+.ap h2 { font-size: clamp(34px, 5.6vw, 64px); line-height: 1.06; letter-spacing: -0.035em; max-width: 17ch; margin: 0; }
+.ap-text { margin: 22px 0 0; max-width: 53ch; font-size: 18px; line-height: 1.6; color: var(--ink-2); }
+.ap-fig { margin: 40px 0; padding: 26px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); max-width: 860px; }
+.ap-fig strong { display: block; font-size: clamp(44px, 7vw, 84px); line-height: 1.1; letter-spacing: -0.04em; color: var(--blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ap-fig figcaption { margin-top: 6px; font-size: 16px; color: var(--ink-2); }
+.ap-more > summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink);
+  text-decoration: underline; text-underline-offset: .22em; text-decoration-thickness: 1px; padding: 6px 0; }
+.ap-more > summary::-webkit-details-marker { display: none; }
+.ap-more > summary::after { content: "+"; font-family: var(--font-mono); font-weight: 400; text-decoration: none; color: var(--blue); }
+.ap-more[open] > summary::after { content: "−"; }
+.ap-more > summary:hover { color: var(--blue); }
+.ap-more > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; border-radius: 2px; }
+.ap-more[open] > .flow { margin-top: 40px; }
+.ap-more-dark > summary { color: #f3f5f7; }
+.ap-more-dark > summary:hover { color: #8fb4ff; }
+.ap-more-dark[open] > .pipe { margin-top: 28px; }
