@@ -692,6 +692,9 @@ section[id] { scroll-margin-top: 72px; }
 .ap-date { margin: 0 0 24px; font-size: 15px; color: var(--muted); }
 .ap h2 { font-size: clamp(34px, 5.6vw, 64px); line-height: 1.06; letter-spacing: -0.035em; max-width: 17ch; margin: 0; }
 .ap-text { margin: 22px 0 0; max-width: 53ch; font-size: 18px; line-height: 1.6; color: var(--ink-2); }
+.ap-text strong { color: var(--ink); font-weight: 600; }
+/* Схема пути заявки под примером — открыта сразу (раньше была под спойлером). */
+.ap-flow-title { margin: 0 0 32px; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.25; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); }
 .ap-fig { margin: 40px 0; padding: 26px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); max-width: 860px; }
 .ap-fig strong { display: block; font-size: clamp(44px, 7vw, 84px); line-height: 1.1; letter-spacing: -0.04em; color: var(--blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ap-fig figcaption { margin-top: 6px; font-size: 16px; color: var(--ink-2); }
