@@ -687,30 +687,20 @@ section[id] { scroll-margin-top: 72px; }
   .js .hx h1.type em { animation: none; background-size: 100% 3px; }
 }
 
-/* «Подход» голосом практика: настоящий кейс, одна крупная цифра, схема — по раскрытию (ТЗ 13.12.2026). */
+/* «Подход» голосом практика: настоящий кейс, одна крупная цифра, под ней схема пути заявки (ТЗ 13.12.2026). */
 .ap { max-width: 860px; }
 .ap-date { margin: 0 0 24px; font-size: 15px; color: var(--muted); }
 .ap h2 { font-size: clamp(34px, 5.6vw, 64px); line-height: 1.06; letter-spacing: -0.035em; max-width: 17ch; margin: 0; }
 .ap-text { margin: 22px 0 0; max-width: 53ch; font-size: 18px; line-height: 1.6; color: var(--ink-2); }
 .ap-text strong { color: var(--ink); font-weight: 600; }
-/* Схема пути заявки под примером — открыта сразу (раньше была под спойлером). */
+/* Подзаголовки схем на главной («Как мы отслеживаем путь заявки», «Как собирается отчёт») — открыты сразу, без спойлеров. */
 .ap-flow-title { margin: 0 0 32px; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.25; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); }
+.ap-flow-title-dark { color: #f3f5f7; margin-bottom: 24px; }
 .ap-fig { margin: 40px 0; padding: 26px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); max-width: 860px; }
 .ap-fig strong { display: block; font-size: clamp(44px, 7vw, 84px); line-height: 1.1; letter-spacing: -0.04em; color: var(--blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ap-fig figcaption { margin-top: 6px; font-size: 16px; color: var(--ink-2); }
-.ap-more > summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink);
-  text-decoration: underline; text-underline-offset: .22em; text-decoration-thickness: 1px; padding: 6px 0; }
-.ap-more > summary::-webkit-details-marker { display: none; }
-.ap-more > summary::after { content: "+"; font-family: var(--font-mono); font-weight: 400; text-decoration: none; color: var(--blue); }
-.ap-more[open] > summary::after { content: "−"; }
-.ap-more > summary:hover { color: var(--blue); }
-.ap-more > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; border-radius: 2px; }
-.ap-more[open] > .flow { margin-top: 40px; }
-.ap-more-dark > summary { color: #f3f5f7; }
-.ap-more-dark > summary:hover { color: #8fb4ff; }
-.ap-more-dark[open] > .pipe { margin-top: 28px; }
 
-/* «Контакты»: кто ответит — имя и реплика владельца, без фото (ТЗ дизайн-ревью 13.12.2026). */
+/* «Контакты»: реплика агентства + большая кнопка WhatsApp с портретом владельца (ТЗ 13.12.2026). */
 .who { margin: 48px 0 0; max-width: 720px; padding: 28px 28px 24px; background: var(--soft); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: var(--radius); }
 .who blockquote { margin: 0; }
 .who blockquote p { margin: 0; font-size: clamp(18px, 2vw, 21px); line-height: 1.55; color: var(--ink); }
