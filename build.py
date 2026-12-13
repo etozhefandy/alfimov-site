@@ -658,10 +658,9 @@ def build_home(c):
 <section class="sec sec-dark" id="automation">
   <div class="wrap">
     <div class="sec-head rv"><h2>{e(h['automation_title'])}</h2><p>{e(h['automation_lead'])}</p></div>
-    <details class="ap-more ap-more-dark"><summary>{e(h['automation_more'])}</summary>
-      <p class="pipe">{pipeline}</p>
-      <ul class="auto">{auto}</ul>
-    </details>
+    <h3 class="ap-flow-title ap-flow-title-dark rv">{e(h['automation_more'])}</h3>
+    <p class="pipe">{pipeline}</p>
+    <ul class="auto">{auto}</ul>
   </div>
 </section>
 {cases_block(c, next(n))}
