@@ -173,6 +173,17 @@
     });
   }
 
+  // Раскрывающиеся схемы на главной (details.ap-more): при открытии сразу показываем всё внутри,
+  // не дожидаясь появления при прокрутке — иначе часть этапов может остаться невидимой.
+  document.querySelectorAll("details.ap-more").forEach(function (d) {
+    d.addEventListener("toggle", function () {
+      if (!d.open) return;
+      requestAnimationFrame(function () {
+        d.querySelectorAll(".rv, .flow").forEach(function (el) { el.classList.add("in"); });
+      });
+    });
+  });
+
   // Маска телефона: +7 (7XX) XXX-XX-XX. 8 в начале → 7, вставка «+7 701…» и «8701…» тоже работает.
   function phoneDigits(v) {
     var d = String(v).replace(/\D/g, "");

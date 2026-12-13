@@ -577,6 +577,20 @@ def build_home(c):
 
     sources = "".join(f"<li>{e(s)}</li>" for s in h["analytics_sources"])
     result = "".join(f"<li>{e(r)}</li>" for r in h["analytics_result"])
+    # «Подход» голосом практика: настоящий кейс из первого отчёта (ТЗ дизайн-ревью 13.12.2026)
+    r0 = h["reports"][0]
+    assert len(r0["rows"]) >= 5 and r0["rows"][1][1].isdigit() and r0["rows"][3][1].isdigit(), \
+        "approach_case: первый отчёт должен быть настоящим кейсом в формате расход/заявки/цена заявки/брони/цена брони"
+    ac = h["approach_case"]
+    nums = {"tab": r0["tab"], "spend": r0["rows"][0][1], "leads": r0["rows"][1][1], "cpl": r0["rows"][2][1],
+            "deals": r0["rows"][3][1], "cpd": r0["rows"][4][1]}
+    nb = lambda x: e(x).replace(" ", "&nbsp;")
+    approach_case = (
+        f'<div class="ap rv"><p class="ap-date">{e(ac["dateline"].format(**nums))}</p>'
+        f'<h2>{e(ac["q"])}</h2>'
+        f'<p class="ap-text">{ac["text"].format(**{k: nb(v) for k, v in nums.items()})}</p>'
+        f'<figure class="ap-fig"><strong>{nb(nums["cpd"])}</strong><figcaption>{e(ac["fig_caption"])}</figcaption></figure></div>'
+    )
     pipeline = '<span class="pipe-arrow">→</span>'.join(f"<span>{e(p)}</span>" for p in h["automation_pipeline"])
     auto = "".join(
         f'<li class="rv"><span class="auto-n">{i:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
@@ -630,8 +644,8 @@ def build_home(c):
 </section>
 <section class="sec" id="approach">
   <div class="wrap">
-    <div class="sec-head rv"><h2>{e(h['approach_title'])}</h2><p>{e(h['approach_lead'])}</p></div>
-    {flow(h['approach'], h['approach_loop'])}
+    {approach_case}
+    <details class="ap-more"><summary>{e(h['approach_case']['more'])}</summary>{flow(h['approach'], h['approach_loop'])}</details>
   </div>
 </section>
 <section class="sec sec-soft" id="why">
@@ -643,8 +657,10 @@ def build_home(c):
 <section class="sec sec-dark" id="automation">
   <div class="wrap">
     <div class="sec-head rv"><h2>{e(h['automation_title'])}</h2><p>{e(h['automation_lead'])}</p></div>
-    <p class="pipe rv">{pipeline}</p>
-    <ul class="auto">{auto}</ul>
+    <details class="ap-more ap-more-dark"><summary>{e(h['automation_more'])}</summary>
+      <p class="pipe">{pipeline}</p>
+      <ul class="auto">{auto}</ul>
+    </details>
   </div>
 </section>
 {cases_block(c, next(n))}
