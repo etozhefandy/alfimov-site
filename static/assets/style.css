@@ -706,3 +706,12 @@ section[id] { scroll-margin-top: 72px; }
 .ap-more-dark > summary { color: #f3f5f7; }
 .ap-more-dark > summary:hover { color: #8fb4ff; }
 .ap-more-dark[open] > .pipe { margin-top: 28px; }
+
+/* «Контакты»: кто ответит — имя и реплика владельца, без фото (ТЗ дизайн-ревью 13.12.2026). */
+.who { margin: 48px 0 0; max-width: 720px; padding: 28px 28px 24px; background: var(--soft); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: var(--radius); }
+.who blockquote { margin: 0; }
+.who blockquote p { margin: 0; font-size: clamp(18px, 2vw, 21px); line-height: 1.55; color: var(--ink); }
+.who figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-top: 22px; }
+.who-name { font-weight: 600; color: var(--ink); }
+.who-name::before { content: "— "; color: var(--muted); font-weight: 400; }
+@media (max-width: 639px) { .who { padding: 22px 20px 20px; } }

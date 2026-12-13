@@ -788,6 +788,11 @@ def build_contacts(c):
     <h1 class="rv">{e(k['h1'])}</h1>
     <p class="hero-lead rv">{e(k['lead'])}</p>
     <div class="clinks clinks-lg rv">{contact_links()}</div>
+    <figure class="who rv">
+      <blockquote><p>{e(k['person']['quote'])}</p></blockquote>
+      <figcaption><span class="who-name">{e(k['person']['name'])}</span>
+        <a class="btn btn-sm" href="https://t.me/{TELEGRAMS[0]}" target="_blank" rel="noopener">{icon("telegram")}{e(k['person']['btn'])}</a></figcaption>
+    </figure>
   </div>
 </section>
 <section class="sec">
