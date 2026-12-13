@@ -645,7 +645,8 @@ def build_home(c):
 <section class="sec" id="approach">
   <div class="wrap">
     {approach_case}
-    <details class="ap-more"><summary>{e(h['approach_case']['more'])}</summary>{flow(h['approach'], h['approach_loop'])}</details>
+    <h3 class="ap-flow-title rv">{e(h['approach_case']['more'])}</h3>
+    {flow(h['approach'], h['approach_loop'])}
   </div>
 </section>
 <section class="sec sec-soft" id="why">
