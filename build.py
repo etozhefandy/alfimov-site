@@ -612,6 +612,7 @@ def build_home(c):
       <p class="hero-kicker rv">{e(h['hero_kicker'])}</p>
       <h1 class="type">{type_words([(h['hero_title_pre'], False), (h['hero_title_accent'], True), (h.get('hero_title_post', ''), False)], h.get('hero_rot'))}</h1>
       <p class="hero-lead rv">{e(h['hero_lead'])}</p>
+      <p class="hx-price rv">{e(h['hero_price'])}</p>
       <div class="hero-cta rv">
         <a class="btn btn-lg" href="#hero-form">{e(ui['cta'])} {icon('arrow', 'ic ic-sm')}</a>
         <a class="tlink" href="#approach">{e(h['hero_cta_secondary'])} {icon('arrow-down', 'ic ic-sm')}</a>
@@ -1054,7 +1055,7 @@ def llms_txt():
                     for s in c.SERVICES)
     return (
         f"# ALFIMOV.KZ — маркетинговое агентство в Казахстане\n\n"
-        f"> {c.HOME['hero_lead']} Работаем со всем Казахстаном удалённо (Алматы, Астана, Шымкент и другие города). "
+        f"> {c.HOME['hero_lead']} {c.HOME['hero_price']} Работаем со всем Казахстаном удалённо (Алматы, Астана, Шымкент и другие города). "
         f"Клиенты: {', '.join(c.CLIENTS)}.\n\n"
         f"Контакты: телефон и WhatsApp {PHONE_DISPLAY}, Telegram @{TELEGRAMS[0]}, Instagram @{INSTAGRAM}, "
         f"[форма заявки]({SITE_URL}/kontakty/). Сайт на русском и казахском ({SITE_URL}/kz/).\n\n"
