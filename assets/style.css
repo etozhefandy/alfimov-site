@@ -548,11 +548,6 @@ section[id] { scroll-margin-top: 72px; }
   border-radius: 999px; padding: 8px 12px; cursor: pointer; position: relative; overflow: hidden; transition: color .2s, border-color .2s, background .2s; }
 .tg-tabs button:hover { border-color: var(--ink); color: var(--ink); }
 .tg-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.tg-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
-  background: var(--blue); transform-origin: left; transform: scaleX(0); }
-.tg[data-run] .tg-tabs button[aria-selected="true"]::after { animation: tgbar var(--tg-ms, 6000ms) linear forwards; }
-.tg[data-paused] .tg-tabs button[aria-selected="true"]::after { animation-play-state: paused; }
-@keyframes tgbar { to { transform: scaleX(1); } }
 .tg-stack { display: grid; }
 .tg-card { margin: 0; grid-area: 1 / 1; }
 .tg-card[hidden] { display: block; visibility: hidden; }
@@ -682,4 +677,17 @@ section[id] { scroll-margin-top: 72px; }
   .js .hx h1.type em { background-size: 100% 3px; }
   .marq ul { animation: none; } .marq { flex-wrap: wrap; } .marq ul[aria-hidden] { display: none; } .hx-clients ul { flex-wrap: wrap; }
   .bento .tile:hover { transform: none; }
+}
+
+/* Главная — условия работы рядом с предложением. */
+.hx .hero-lead { margin-bottom: 10px; }
+.hx-price { margin: 0 0 28px; color: #c3ccd5; font-size: 16px; }
+.hx .hero-kicker, .hx-clients p, .form-card .fld span,
+.form-card .consent { color: #99a5b1; }
+.form-card .fld input { border-bottom-color: #5d6b79; }
+.form-card .fld input:focus { border-bottom-color: var(--blue); }
+
+@media (max-width: 719px) {
+  .js .hx h1.type .tw { opacity: 1; transform: none; filter: none; animation: none; }
+  .js .hx h1.type em { animation: none; background-size: 100% 3px; }
 }
