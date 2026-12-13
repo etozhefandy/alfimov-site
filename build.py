@@ -912,8 +912,9 @@ BLOG_OFFERS = {
 
 
 def blog_popup_php():
-    """_blog/popup.php: попап под статьёй с предложением проконсультироваться по теме статьи (движок лишь
-    зовёт site_article_popup($article), если файл есть — static/_blog/lib.php, render_article()). Услуги и
+    """_blog/popup.php: что предложить во всплывающем окне с формой посреди статьи — site_article_offer($article)
+    (окно, место и показ делает движок: engine/static/_blog/offer.php; с 13.12.2026 старый попап с одной кнопкой
+    WhatsApp заменён им — WhatsApp теперь ссылка под формой). Услуги и
     тексты берём из content_ru.SERVICES, чтобы не дублировать их тут руками и не разойтись при правке."""
     by_slug = {s["slug"]: s for s in content_ru.SERVICES_ALL}
     for needles, slug in BLOG_POPUP_RULES:
@@ -933,12 +934,11 @@ def blog_popup_php():
         "    [[" + ", ".join(php_str(n) for n in needles) + "], " + php_str(slug) + "]"
         for needles, slug in BLOG_POPUP_RULES
     )
-    wa_icon = icon("whatsapp").replace("'", "\\'")
     return f"""<?php
 // Сгенерировано сборкой сайта (build.py: blog_popup_php) — не править руками.
-// Попап под статьёй блога: по теме статьи (category, keywords, заголовок) подбирает ближайшую услугу
-// агентства и предлагает бесплатную консультацию в WhatsApp. Показывается один раз за визит, после того
-// как человек прочитал часть статьи (main.js: .art-popup), закрывается крестиком.
+// Окно с формой посреди статьи: по теме статьи (category, keywords, заголовок) подбирает ближайшую услугу
+// агентства, заголовок формы под неё и ссылку WhatsApp с текстом «прочитал статью…». Когда и где показать —
+// решает движок (_blog/offer.php).
 declare(strict_types=1);
 
 const BLOG_POPUP_WA = {php_str(WHATSAPP_URL)};
@@ -979,25 +979,9 @@ function site_article_offer(array $a): ?array
     if (($a['lang'] ?? 'ru') !== 'ru') return null;   // тексты пока только русские — в казахской статье остаётся форма в конце
     $slug = blog_service_for($a);
     [$title, $lead, $button] = BLOG_OFFERS[$slug] ?? BLOG_OFFERS[BLOG_POPUP_DEFAULT];
-    return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => BLOG_POPUP_SERVICES[$slug]['name'] ?? ''];
-}}
-
-function site_article_popup(array $a): string
-{{
-    $slug = blog_service_for($a);
-    $s = BLOG_POPUP_SERVICES[$slug] ?? BLOG_POPUP_SERVICES[BLOG_POPUP_DEFAULT];
-    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $s['name']));
-    return '
-<aside class="art-popup" id="art-popup" data-popup-slug="' . $e($slug) . '" hidden>
-  <button class="art-popup-close" type="button" aria-label="Закрыть">&times;</button>
-  <p class="art-popup-eyebrow">Читаете про «' . $e($s['name']) . '»?</p>
-  <p class="art-popup-text">' . $e($s['short']) . ' Бесплатная консультация — обсудим именно вашу задачу.</p>
-  <div class="art-popup-row">
-    <a class="btn btn-sm" href="' . $e($wa) . '" target="_blank" rel="noopener" data-popup-cta>{wa_icon}Написать в WhatsApp</a>
-    <a class="art-popup-more" href="' . $e($s['url']) . '">Подробнее об услуге →</a>
-  </div>
-</aside>';
+    $name = BLOG_POPUP_SERVICES[$slug]['name'] ?? '';
+    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $name));
+    return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => $name, 'wa' => $wa];
 }}
 """
 

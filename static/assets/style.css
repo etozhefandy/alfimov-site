@@ -428,16 +428,16 @@ section[id] { scroll-margin-top: 72px; }
 .art-summary .eyebrow { margin-bottom: 12px; }
 .art-summary p:last-child { margin: 0; font-size: 18px; color: var(--ink); }
 /* форма заявки посреди статьи (движок: _blog/offer.php) */
-.art-offer { margin: 48px 0; padding: 28px; background: var(--soft); border: 1px solid var(--line); border-left: 2px solid var(--blue); border-radius: var(--radius); }
-.md .art-offer p { margin: 0; }
-.art-offer-title { font-family: var(--font-head); font-size: clamp(20px, 2.2vw, 24px); font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); }
-.md .art-offer .art-offer-lead { margin: 8px 0 20px; color: var(--ink-2); font-size: 16px; line-height: 1.5; max-width: 60ch; }
-@media (max-width: 639px) { .art-offer { padding: 22px 20px; } }
-.art-offer .form { gap: 14px; }
-.art-offer-row { display: grid; gap: 14px; }
-@media (min-width: 640px) { .art-offer-row { grid-template-columns: 1fr 1fr; } }
-.art-offer .btn { justify-self: start; }
-.md .art-offer .form-status:empty { display: none; }
+.art-offer-pop { background: #fff; color: var(--ink); border: 1px solid var(--line); border-top: 3px solid var(--blue); }
+.art-offer { padding: 24px 24px 20px; }
+.art-offer p { margin: 0; }
+.art-offer-title { font-family: var(--font-head); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); padding-right: 36px; }
+.art-offer .art-offer-lead { margin: 8px 0 18px; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.art-offer .form { gap: 12px; }
+.art-offer-row { display: grid; gap: 12px; }
+.art-offer .btn { width: 100%; justify-content: center; }
+.art-offer .form-status:empty { display: none; }
+.art-offer-wa:hover { color: var(--blue); }
 .md { font-size: 18px; line-height: 1.7; color: var(--ink-2); }
 .md h2 { font-size: clamp(26px, 2.8vw, 36px); color: var(--ink); margin: 56px 0 20px; scroll-margin-top: 88px; }
 .md h3 { font-size: 21px; color: var(--ink); margin: 36px 0 12px; scroll-margin-top: 88px; }
@@ -464,27 +464,6 @@ section[id] { scroll-margin-top: 72px; }
 .art-body figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
 
 /* попап-подсказка под статьёй блога (main.js показывает её по скроллу/времени, popup.php сайта — текст) */
-.art-popup {
-  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 30; max-width: 380px; margin: 0 auto;
-  background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 16px 40px rgba(12, 16, 17, .14);
-  padding: 20px 44px 20px 20px; transform: translateY(16px); opacity: 0; transition: transform .3s var(--ease), opacity .3s var(--ease);
-  pointer-events: none;
-}
-.art-popup.on { transform: translateY(0); opacity: 1; pointer-events: auto; }
-.art-popup[hidden] { display: block; }   /* показывает/прячет .on, не атрибут — иначе не успеет анимироваться */
-.art-popup:not(.on) { display: none; }
-.art-popup-close {
-  position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border: 0; border-radius: 50%;
-  background: var(--soft); color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer;
-}
-.art-popup-close:hover { background: var(--line); color: var(--ink); }
-.art-popup-eyebrow { margin: 0 0 6px; font-weight: 600; color: var(--ink); }
-.art-popup-text { margin: 0 0 16px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
-.art-popup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.art-popup-more { font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
-.art-popup-more:hover { color: var(--blue); }
-@media (min-width: 720px) { .art-popup { left: auto; right: 24px; bottom: 24px; margin: 0; } }
-
 /* ======================================================= редизайн 11.11.2026 */
 
 /* шапка поверх тёмного первого экрана главной (body.dark-top) */
