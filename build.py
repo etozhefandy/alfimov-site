@@ -252,14 +252,14 @@ def header(c, alt_path):
 </header>"""
 
 
-def contact_links():
+def contact_links(include_whatsapp=True):
     tg = "".join(
         f'<a class="clink" href="https://t.me/{t}" target="_blank" rel="noopener">{icon("telegram")}@{t}</a>'
         for t in TELEGRAMS
     )
     return (
         f'<a class="clink" href="tel:{PHONE_TEL}">{icon("phone")}{PHONE_DISPLAY}</a>'
-        f'<a class="clink" href="{WHATSAPP_URL}" target="_blank" rel="noopener">{icon("whatsapp")}WhatsApp</a>'
+        + (f'<a class="clink" href="{WHATSAPP_URL}" target="_blank" rel="noopener">{icon("whatsapp")}WhatsApp</a>' if include_whatsapp else "")
         + tg
         + f'<a class="clink" href="{INSTAGRAM_URL}" target="_blank" rel="noopener" aria-label="Instagram @{INSTAGRAM}">{icon("instagram")}@{INSTAGRAM}</a>'
     )
@@ -787,12 +787,11 @@ def build_contacts(c):
     <nav class="crumbs rv" aria-label="breadcrumbs"><a href="{url(c)}">{e(ui['breadcrumbs_home'])}</a></nav>
     <h1 class="rv">{e(k['h1'])}</h1>
     <p class="hero-lead rv">{e(k['lead'])}</p>
-    <div class="clinks clinks-lg rv">{contact_links()}</div>
     <figure class="who rv">
       <blockquote><p>{e(k['person']['quote'])}</p></blockquote>
-      <figcaption><span class="who-name">{e(k['person']['name'])}</span>
-        <a class="btn btn-sm" href="https://t.me/{TELEGRAMS[0]}" target="_blank" rel="noopener">{icon("telegram")}{e(k['person']['btn'])}</a></figcaption>
+      <figcaption><a class="who-wa" href="{WHATSAPP_URL}" target="_blank" rel="noopener"><img src="/assets/alfimov-portrait.webp" width="192" height="240" alt="" role="presentation" decoding="async"><span class="who-wa-t">{e(ui['wa_btn'])}</span><span class="who-wa-ic" aria-hidden="true">{icon("arrow")}</span></a></figcaption>
     </figure>
+    <div class="clinks clinks-lg rv">{contact_links(include_whatsapp=False)}</div>
   </div>
 </section>
 <section class="sec">
