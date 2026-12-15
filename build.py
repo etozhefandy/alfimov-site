@@ -560,8 +560,6 @@ def bento(c):
 
 def build_home(c):
     h, ui = c.HOME, c.UI
-    facts = "".join(f'<li><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in h["hero_facts"])
-
     visible = {s["slug"] for s in c.SERVICES}
     shown = lambda t: t.startswith("#") or t in visible  # noqa: E731
     dirs = [(n, d, [l for l in ls if shown(l[1])]) for n, d, ls in h["directions"]]
@@ -575,8 +573,6 @@ def build_home(c):
         )
     all_q, all_label, all_slug = h["directions_all"]
 
-    sources = "".join(f"<li>{e(s)}</li>" for s in h["analytics_sources"])
-    result = "".join(f"<li>{e(r)}</li>" for r in h["analytics_result"])
     # «Подход» голосом практика: настоящий кейс из первого отчёта (ТЗ дизайн-ревью 13.12.2026)
     r0 = h["reports"][0]
     assert len(r0["rows"]) >= 5 and r0["rows"][1][1].isdigit() and r0["rows"][3][1].isdigit(), \
@@ -680,7 +676,7 @@ def build_home(c):
 
 
 def build_service(c, s):
-    ui, h = c.UI, c.HOME
+    ui = c.UI
     path = url(c, s["slug"])
     alt = url(other_lang(c), s["slug"])
     intro = "".join(f"<p>{e(p)}</p>" for p in s["intro"])
