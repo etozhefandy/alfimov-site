@@ -177,23 +177,11 @@ def org_schema():
 
 
 def faq_schema(items):
-    return {
-        "@type": "FAQPage",
-        "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
-            for q, a in items
-        ],
-    }
+    return enginekit.faq_schema(items)
 
 
 def breadcrumbs_schema(trail):
-    return {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "name": name, "item": SITE_URL + path}
-            for i, (name, path) in enumerate(trail)
-        ],
-    }
+    return enginekit.breadcrumbs_schema(SITE_URL, trail)
 
 
 def price_text(c, slug, short=False):
@@ -944,7 +932,7 @@ def blog_popup_php():
                 f"'url' => {php_str(url(content_ru, slug))}],")
 
     used = {slug for _, slug in BLOG_POPUP_RULES} | {BLOG_POPUP_DEFAULT}
-    services_php = "\n".join(row(slug) for slug in used)
+    services_php = "\n".join(row(slug) for slug in sorted(used))   # sorted: файл одинаковый от сборки к сборке
     assert used <= set(BLOG_OFFERS), "blog_popup: у каждой услуги попапа должен быть текст формы в BLOG_OFFERS"
     offers_php = "\n".join(f"    {php_str(k)} => [{php_str(t)}, {php_str(l)}, {php_str(b)}]," for k, (t, l, b) in BLOG_OFFERS.items())
     rules_php = ",\n".join(
@@ -1006,33 +994,15 @@ function site_article_offer(array $a): ?array
 # ---------------------------------------------------------------- build
 
 def write(path, content):
-    target = DIST / path.lstrip("/")
-    if path.endswith("/"):
-        target = target / "index.html"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
+    enginekit.write_page(DIST, path, content)
 
 
 LASTMOD_FILE = ROOT / "sitemap-lastmod.json"
 
 
 def page_lastmod(paths):
-    """lastmod по странице: сегодня — только если её HTML реально изменился с прошлой сборки (хэш),
-    иначе — дата из прошлого раза. Карта хэшей живёт в sitemap-lastmod.json (коммитится в репозиторий),
-    иначе каждый деплой показывал бы в sitemap сегодняшнюю дату для всех страниц сразу, даже без правок."""
-    today = date.today().isoformat()
-    prev = json.loads(LASTMOD_FILE.read_text(encoding="utf-8")) if LASTMOD_FILE.is_file() else {}
-    out = {}
-    for p in paths:
-        target = DIST / p.lstrip("/")
-        if p.endswith("/"):
-            target = target / "index.html"
-        content = target.read_bytes() if target.is_file() else b""
-        h = hashlib.sha256(content).hexdigest()
-        prior = prev.get(p, {})
-        out[p] = {"hash": h, "date": prior.get("date", today) if prior.get("hash") == h else today}
-    LASTMOD_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    return {p: v["date"] for p, v in out.items()}
+    """lastmod для sitemap — общий помощник движка (меняется только при реальной правке страницы)."""
+    return enginekit.page_lastmod(DIST, LASTMOD_FILE, paths)
 
 
 def sitemap(paths):
@@ -1095,7 +1065,7 @@ def site_consts():
 
 
 def php_str(v):
-    return "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    return enginekit.php_str(v)
 
 
 def build():
