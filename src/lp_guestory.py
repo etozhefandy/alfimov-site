@@ -162,8 +162,11 @@ GUESTORY_TG_UZ = "https://t.me/guestory_manager"
 GUESTORY_TG_RU = "https://t.me/guestory_manager"
 
 
-def _osnashenie_intl(*, slug, country_title, country_acc, tg, phone_example, phone_cc=None):
-    """country_title — именительный падеж (заголовок страницы), country_acc — винительный («доставляем в …»)."""
+def _osnashenie_intl(*, slug, country_title, country_acc, tg, phone_example, phone_cc=None, delivery_phrase=None):
+    """country_title — именительный падеж (заголовок страницы), country_acc — винительный («доставляем в …»);
+    delivery_phrase — готовая фраза про доставку («по всей России»), если винительный падеж не подходит
+    (по умолчанию — «в {country_acc}»)."""
+    dp = delivery_phrase or f"в {country_acc}"
     p = {
         **OSNASHENIE,
         "slug": slug,
@@ -181,11 +184,11 @@ def _osnashenie_intl(*, slug, country_title, country_acc, tg, phone_example, pho
         "steps": [
             ("Заявка", "Оставляете заявку или пишете в Telegram — за вами закрепляется персональный менеджер."),
             *OSNASHENIE["steps"][1:3],
-            ("Поставка", f"Доставка в {country_acc}, сроки и документооборот под ваш рынок — в коммерческом предложении."),
+            ("Поставка", f"Доставка {dp}, сроки и документооборот под ваш рынок — в коммерческом предложении."),
         ],
         "faq": [
             ("Какой минимальный заказ?", "Минимальную сумму заказа подскажет менеджер."),
-            ("Доставляете в мой город?", f"Да, доставляем в {country_acc} — маршрут и стоимость доставки посчитаем под ваш заказ."),
+            ("Доставляете в мой город?", f"Да, доставляем {dp} — маршрут и стоимость доставки посчитаем под ваш заказ."),
             ("Как оплатить?", "Работаем с юридическими лицами — удобный способ оплаты и документооборот под ваш рынок уточнит менеджер."),
         ] + OSNASHENIE["faq"][len(COMMON_FAQ):],
         "quiz": {**OSNASHENIE["quiz"],
@@ -203,7 +206,8 @@ OSNASHENIE_UZ = _osnashenie_intl(slug="osnashenie-uz", country_title="Узбек
 # берём российский (9xx), чтобы номер в подсказке не выглядел казахстанским. Бэкенд (_phone.php в site-engine)
 # уже принимает российские мобильные (9xx) — ничего менять не пришлось.
 OSNASHENIE_RU = _osnashenie_intl(slug="osnashenie-ru", country_title="Россия", country_acc="Россию",
-                                  tg=GUESTORY_TG_RU, phone_example="+7 (905) 123-45-67")
+                                  tg=GUESTORY_TG_RU, phone_example="+7 (905) 123-45-67",
+                                  delivery_phrase="по всей России")
 
 RASHODNIKI = {
     "slug": "rashodniki",
