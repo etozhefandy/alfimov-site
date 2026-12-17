@@ -536,6 +536,11 @@ section[id] { scroll-margin-top: 72px; }
 .tile-art { display: block; width: 88px; height: 88px; margin: -10px 0 -14px -10px; pointer-events: none; transition: transform .35s var(--ease); }
 .tile.big .tile-art { width: 120px; height: 120px; }
 .tile:hover .tile-art { transform: translateY(-3px) rotate(-3deg); }
+/* телефон: значок в правом верхнем углу рядом с названием, чтобы карточка не росла в высоту */
+@media (max-width: 639px) {
+  .tile-art, .tile.big .tile-art { position: absolute; top: 12px; right: 12px; width: 68px; height: 68px; margin: 0; }
+  .tile b { padding-right: 64px; }
+}
 .hero-svc .wrap { position: relative; }
 .svc-art { display: none; }
 @media (min-width: 1020px) {
