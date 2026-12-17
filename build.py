@@ -624,7 +624,7 @@ def build_home(c):
         <a class="tlink" href="#approach">{e(h['hero_cta_secondary'])} {icon('arrow-down', 'ic ic-sm')}</a>
       </div>
     </div>
-    {hero_form(c)}
+    <div class="hx-side"><img class="hx-art" src="/assets/hero-funnel.webp" width="520" height="520" alt="" role="presentation" decoding="async" fetchpriority="low">{hero_form(c)}</div>
   </div>
   {f'<div class="wrap hx-clients"><p>{e(h["clients_title"])}</p><div class="marq"><ul>{clients}</ul><ul aria-hidden="true">{clients}</ul></div></div>' if c.CLIENTS else ''}
 </section>
