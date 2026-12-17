@@ -532,6 +532,17 @@ section[id] { scroll-margin-top: 72px; }
 .tile.blue { background: var(--blue); color: #fff; border-color: var(--blue); }
 .tile.blue span { color: #dbe6ff; }
 @media (min-width: 640px) { .tile.big, .tile.wide { grid-column: span 2; } }
+/* объёмные значки услуг (static/assets/svc/): в плитке — над названием, в шапке услуги — справа от заголовка */
+.tile-art { display: block; width: 88px; height: 88px; margin: -10px 0 -14px -10px; pointer-events: none; transition: transform .35s var(--ease); }
+.tile.big .tile-art { width: 120px; height: 120px; }
+.tile:hover .tile-art { transform: translateY(-3px) rotate(-3deg); }
+.hero-svc .wrap { position: relative; }
+.svc-art { display: none; }
+@media (min-width: 1020px) {
+  .svc-art { display: block; position: absolute; right: 0; top: -12px; width: 300px; height: 300px; pointer-events: none; }
+  .hero-svc h1 { max-width: min(23ch, calc(100% - 320px)); }
+}
+@media (prefers-reduced-motion: reduce) { .tile:hover .tile-art { transform: none; } }
 
 
 /* почему мы */
