@@ -534,12 +534,20 @@ def hero_form(c):
 BENTO_SIZES = ["big"]
 
 
+def svc_art(slug, cls, size):
+    """Объёмный значок услуги (static/assets/svc/, рисовал Codex imagegen). Нет файла — пусто."""
+    if not (STATIC / "assets" / "svc" / f"{slug}-{size}.webp").exists():
+        return ""
+    return (f'<img class="{cls}" src="/assets/svc/{slug}-{size}.webp" width="{size}" height="{size}" '
+            f'alt="" role="presentation" loading="{"eager" if size > 200 else "lazy"}" decoding="async">')
+
+
 def bento(c):
     tiles = []
     for i, s in enumerate(c.SERVICES):
         size = BENTO_SIZES[i] if i < len(BENTO_SIZES) else ""
         tiles.append(
-            f'<a class="tile {size} rv" href="{url(c, s["slug"])}"><b>{e(s["name"])}</b>'
+            f'<a class="tile {size} rv" href="{url(c, s["slug"])}">{svc_art(s["slug"], "tile-art", 176)}<b>{e(s["name"])}</b>'
             f'<span>{e(s["short"])}</span><em class="tile-price">{e(price_text(c, s["slug"]))}</em>'
             f'{icon("arrow", "ic tile-arrow")}</a>'
         )
@@ -676,6 +684,7 @@ def build_service(c, s):
     body = f"""
 <section class="hero hero-svc">
   <div class="wrap">
+    {svc_art(s['slug'], 'svc-art', 560)}
     <nav class="crumbs rv" aria-label="breadcrumbs"><a href="{url(c)}">{e(ui['breadcrumbs_home'])}</a><span>/</span><a href="{url(c)}#services">{e(ui['nav_services'])}</a></nav>
     <h1 class="type">{type_words([(s['h1'], False)])}</h1>
     <div class="hero-row">
