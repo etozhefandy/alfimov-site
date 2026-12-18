@@ -2,14 +2,20 @@
 // Пульт admin.alfimov.kz — маршруты. Устройство и функции — в pult.php.
 declare(strict_types=1);
 require __DIR__ . '/pult.php';
-require is_file(__DIR__ . '/_crm.php') ? __DIR__ . '/_crm.php' : dirname(__DIR__) . '/static/api/_crm.php';
-require is_file(__DIR__ . '/_ext.php') ? __DIR__ . '/_ext.php' : dirname(__DIR__) . '/static/api/_ext.php';
-require is_file(__DIR__ . '/_foreign_leads.php') ? __DIR__ . '/_foreign_leads.php' : dirname(__DIR__) . '/static/api/_foreign_leads.php';
-require is_file(__DIR__ . '/_csp.php') ? __DIR__ . '/_csp.php' : dirname(__DIR__) . '/static/api/_csp.php';
-require is_file(__DIR__ . '/_hub.php') ? __DIR__ . '/_hub.php' : dirname(__DIR__) . '/static/api/_hub.php';
-require is_file(__DIR__ . '/_capi.php') ? __DIR__ . '/_capi.php' : dirname(__DIR__) . '/static/api/_capi.php';
-require __DIR__ . '/clients.php';
-require __DIR__ . '/clarity.php';
+
+/** Библиотеки и пути пульта. Не раньше админки сайта: её код подключает свои копии тех же библиотек
+ *  (одно имя функции дважды — PHP падает) и должен читать данные своего сайта, а не alfimov.kz. */
+function pult_libs(): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    pult_env();
+    $lib = fn(string $f) => is_file(__DIR__ . "/$f") ? __DIR__ . "/$f" : dirname(__DIR__) . "/static/api/$f";
+    foreach (['_crm.php', '_ext.php', '_foreign_leads.php', '_csp.php', '_hub.php', '_capi.php'] as $f) require_once $lib($f);
+    require_once __DIR__ . '/clients.php';
+    require_once __DIR__ . '/clarity.php';
+}
 
 // ---------------------------------------------------------------- маршруты
 
@@ -24,6 +30,7 @@ if (isset($_GET['tick'])) {
     $key = pult_tick_key();
     http_response_code(204);
     if ($key === '' || !hash_equals($key, (string) ($_SERVER['HTTP_X_PULT_TICK'] ?? ''))) exit;
+    pult_libs();
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     ignore_user_abort(true);
     @set_time_limit(180);
@@ -65,6 +72,16 @@ if (!pult_session()) {
     }
     pult_login_page();
 }
+
+// Админка сайта — сразу после проверки входа, до библиотек и путей пульта (см. pult_libs).
+$p = (string) ($_GET['p'] ?? '');
+if ($p === 'admin' || $p === 'api') {
+    $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
+    if (!$site) { http_response_code(404); pult_page('Нет такого сайта', '<div class="wrap"><p>Сайт не найден. <a href="/">В пульт</a></p></div>'); }
+    pult_site_admin($site, $p);
+    exit;
+}
+pult_libs();
 
 if ($do === 'logout' || $do === 'logout_all') { pult_end_session($do === 'logout_all'); header('Location: /', true, 303); exit; }
 if ($do === 'lead_done') { foreign_lead_set_status((string) ($_POST['id'] ?? ''), 'done'); header('Location: /', true, 303); exit; }
@@ -131,11 +148,4 @@ if ($do === 'clarity_report') {
     pult_dashboard(pult_clarity_weekly(true) ? 'Отчёт отправлен в Telegram.' : 'Отчёта нет: ещё не накоплено данных (нужен ключ и хотя бы сутки).');
 }
 
-$p = (string) ($_GET['p'] ?? '');
-if ($p === 'admin' || $p === 'api') {
-    $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
-    if (!$site) { http_response_code(404); pult_page('Нет такого сайта', '<div class="wrap"><p>Сайт не найден. <a href="/">В пульт</a></p></div>'); }
-    pult_site_admin($site, $p);
-    exit;
-}
 pult_dashboard();

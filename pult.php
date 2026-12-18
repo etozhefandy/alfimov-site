@@ -14,8 +14,13 @@ date_default_timezone_set('Asia/Almaty');
 // глубже). Поэтому здесь — те же пути, что реально использует alfimov.kz: общий список сайтов бота
 // и его данные лежат у него в корне (httpdocs), не меняются годами. Если когда-нибудь зададите
 // ALFIMOV_TG_HUB/ALFIMOV_DATA по-настоящему на хостинге — эти строки их не перезапишут.
-if (!getenv('ALFIMOV_TG_HUB')) putenv('ALFIMOV_TG_HUB=/var/www/vhosts/alfimov.kz');
-if (!getenv('ALFIMOV_DATA')) putenv('ALFIMOV_DATA=/var/www/vhosts/alfimov.kz/alfimov-data');
+// Ставятся в pult_libs() — только для страниц самого пульта. Админку сайта (/s/<домен>/admin) пульт
+// подключает ДО этого: иначе ALFIMOV_DATA направила бы её на данные alfimov.kz (чужие статьи и заявки).
+function pult_env(): void
+{
+    if (!getenv('ALFIMOV_TG_HUB')) putenv('ALFIMOV_TG_HUB=/var/www/vhosts/alfimov.kz');
+    if (!getenv('ALFIMOV_DATA')) putenv('ALFIMOV_DATA=/var/www/vhosts/alfimov.kz/alfimov-data');
+}
 require_once is_file(__DIR__ . '/_net.php') ? __DIR__ . '/_net.php' : dirname(__DIR__) . '/static/api/_net.php';
 
 const PULT_COOKIE = 'pult_s';
