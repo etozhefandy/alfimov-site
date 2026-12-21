@@ -91,6 +91,17 @@ if (!pult_session()) {
 
 // Админка сайта — сразу после проверки входа, до библиотек и путей пульта (см. pult_libs).
 $p = (string) ($_GET['p'] ?? '');
+if ($p === 'media') {   // обложки безголовых блогов — для их админки и предпросмотра
+    $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
+    $file = $site ? pult_site_media($site, (string) ($_GET['f'] ?? '')) : null;
+    if (!$file) { http_response_code(404); exit; }
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    header('Content-Type: ' . ['webp' => 'image/webp', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'][$ext]);
+    header('Cache-Control: private, max-age=86400');
+    header('X-Content-Type-Options: nosniff');
+    readfile($file);
+    exit;
+}
 if ($p === 'admin' || $p === 'api') {
     $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
     if (!$site) { http_response_code(404); pult_page('Нет такого сайта', '<div class="wrap"><p>Сайт не найден. <a href="/">В пульт</a></p></div>'); }

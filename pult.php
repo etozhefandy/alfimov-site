@@ -446,6 +446,14 @@ function pult_bar(string $current): string
         . '</div>';
 }
 
+/** Обложка безголового блога (у него нет своего домена) → путь к файлу или null. Только для вошедших в пульт. */
+function pult_site_media(array $site, string $f): ?string
+{
+    if (empty($site['headless']) || !preg_match('/^[a-z0-9][a-z0-9._-]{0,120}\.(webp|png|jpe?g)$/', $f) || str_contains($f, '..')) return null;
+    $path = $site['data'] . '/media/' . $f;
+    return is_file($path) ? $path : null;
+}
+
 function pult_site_admin(array $site, string $part): void
 {
     define('HUB_AUTHED', true);
@@ -460,7 +468,9 @@ function pult_site_admin(array $site, string $part): void
         }
         if (str_starts_with($r, 'preview/')) {   // предпросмотр статьи: стили и картинки — с самого сайта
             $url = $site['url'];
-            ob_start(fn($html) => preg_replace('/<head>/i', '<head><base href="' . pult_h($url) . '/">', $html, 1));
+            $media = !empty($site['headless']) ? '/s/' . $site['host'] : '';   // у безголового блога обложки отдаёт пульт
+            ob_start(fn($html) => preg_replace('/<head>/i', '<head><base href="' . pult_h($url) . '/">',
+                $media !== '' ? str_replace('"/blog/media/', '"' . $media . '/blog/media/', $html) : $html, 1));
         }
         require $site['root'] . '/admin/api.php';
         return;

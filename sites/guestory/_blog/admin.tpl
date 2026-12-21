@@ -600,7 +600,7 @@ body:not(.view-edit) .mbar { display: none !important; }
 
 <script>
 // Адрес API админки и сайта: на самом сайте — "/admin" и "", в пульте admin.alfimov.kz — "/s/<домен>/admin" и "https://<домен>".
-const BASE = "%%ADMIN_BASE%%", SITE = "%%SITE_ORIGIN%%";
+const BASE = "%%ADMIN_BASE%%", SITE = "%%MEDIA_ORIGIN%%";   // откуда показывать обложки
 const $ = id => document.getElementById(id);
 const FIELDS = ["title", "slug", "seo_title", "description", "lead", "summary", "category", "body_md", "cover_path", "author", "read_min", "status", "publish_at"];
 let articles = [], current = null, filter = "all", dirty = false, pendingIdea = null;
