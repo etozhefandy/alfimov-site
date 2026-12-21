@@ -338,6 +338,18 @@ function queue_fire_free(?callable $fire = null): void
     for ($k = 0; $k < $n; $k++) queue_fire($s['secret'], $fire);
 }
 
+/**
+ * Безголовый блог: статью сохранили в админке (в том числе «Опубликовать сейчас») — сразу будим отправку на сайт заказчика,
+ * не дожидаясь будильника пульта (раз в 30 минут). Черновики не трогаем. → разбудили ли.
+ */
+function ext_kick_after_save(array $a, ?callable $fire = null): bool
+{
+    $secret = (string) (queue_state()['secret'] ?? '');
+    if (!headless() || ($a['status'] ?? '') === 'draft' || !preg_match('/^[a-f0-9]{32}$/', $secret)) return false;
+    queue_fire($secret, $fire, 'ext-tick.php');
+    return true;
+}
+
 function queue_fire(string $secret, ?callable $fire = null, string $endpoint = 'queue-tick.php'): void
 {
     $url = tick_base() . "/api/$endpoint?k=" . $secret;

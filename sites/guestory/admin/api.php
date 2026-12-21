@@ -319,6 +319,7 @@ try {
         $d = body();
         $a = save_article(is_array($d['article'] ?? null) ? $d['article'] : [], ($d['old_slug'] ?? null) ?: null);
         try { indexnow_article($a); } catch (Throwable $ex) { error_log('indexnow: ' . $ex->getMessage()); }
+        ext_kick_after_save($a);   // безголовый блог: «Опубликовать сейчас» уходит на сайт заказчика сразу
         reply(['article' => article_view($a)]);
     }
     if ($method === 'DELETE' && preg_match('#^api/articles/([a-z0-9-]+)$#', $route, $m)) {
