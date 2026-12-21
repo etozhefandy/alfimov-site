@@ -74,7 +74,10 @@ function pult_extblog_block(array $client): string
             . '<button class="btn main" name="do" value="extblog_key" type="submit">Создать ключ</button></form>'
         : '<p class="muted">Ключ создан и хранится только у нас. Разработчику сайта нужна не сам ключ, а его отпечаток (он не секретный) — '
             . 'настройки для API сайта:</p><pre style="white-space:pre-wrap;word-break:break-all;background:#f5f6f7;padding:10px;border-radius:6px;font-size:13px">'
-            . 'BlogDrafts__ApiKeySha256=' . hash('sha256', $key) . "\nBlogDrafts__AllowPublish=true</pre>";
+            . 'BlogDrafts__ApiKeySha256=' . hash('sha256', $key) . "\nBlogDrafts__AllowPublish=true</pre>"
+            . '<form method="post" class="row"><input type="hidden" name="c" value="' . pult_h($slug) . '">'
+            . '<button class="btn" name="do" value="extblog_probe" type="submit">Проверить связь с сайтом</button>'
+            . '<span class="muted">ничего не публикует: сайт только отвечает, принял ли ключ</span></form>';
     return '<h2>Статьи на сайт</h2>'
         . '<p class="muted">Статьи пишет наш движок, как на alfimov.kz: темы, очередь, автопилот и ритм выхода — в админке блога. '
         . 'В день выхода статья переводится на казахский, английский и китайский и сама публикуется на ' . pult_h($site['host']) . '.</p>'
@@ -89,13 +92,49 @@ function pult_extblog_block(array $client): string
 /** Действия блока → текст для владельца или null, если действие не наше. */
 function pult_extblog_action(array $client, string $do): ?string
 {
-    if ($do !== 'extblog_key') return null;
+    if ($do !== 'extblog_key' && $do !== 'extblog_probe') return null;
     $site = pult_extblog_site($client);
     if (!$site) return 'Для этого сайта блога нет';
+    if ($do === 'extblog_probe') return pult_extblog_probe($site);
     $f = pult_extblog_key_file($site);
     if (is_file($f) && trim((string) file_get_contents($f)) !== '') return 'Ключ уже есть — новый не создаю, чтобы не сломать публикацию';
     if (!is_dir(dirname($f))) @mkdir(dirname($f), 0750, true);
     file_put_contents($f, bin2hex(random_bytes(32)), LOCK_EX);   // 64 символа — столько ждёт API сайта
     @chmod($f, 0600);
     return 'Ключ создан. Отпечаток ниже — его можно передать разработчику сайта';
+}
+
+/**
+ * Проверить связь с сайтом, ничего не публикуя: шлём заведомо неполную статью (без переводов) с просьбой
+ * «опубликовать сразу». Сайт проверяет по порядку: ключ (401), разрешение публиковать (403), содержимое (400) —
+ * значит 400 = ключ принят и публикация разрешена, а статья не создаётся. Адрес API и заголовок ключа — из parts.json блога.
+ */
+function pult_extblog_probe(array $site, ?callable $http = null): string
+{
+    $key = is_file(pult_extblog_key_file($site)) ? trim((string) file_get_contents(pult_extblog_key_file($site))) : '';
+    if ($key === '') return 'Сначала создайте ключ';
+    $p = json_decode((string) @file_get_contents($site['root'] . '/_blog/parts.json'), true) ?: [];
+    $api = (string) ($p['ext_api'] ?? '');
+    $hdr = (string) ($p['ext_key_header'] ?? '');
+    if (!preg_match('#^https://[a-z0-9.-]+/#', $api) || !preg_match('/^[A-Za-z0-9-]+$/', $hdr)) return 'У блога не указан адрес API сайта';
+    $body = json_encode(['title' => 'Проверка связи', 'slug' => 'alfimov-connection-check', 'contentJson' => '{"type":"doc","content":[]}',
+        'translations' => [], 'publish' => true], JSON_UNESCAPED_UNICODE);
+    $headers = ["$hdr: $key", 'Content-Type: application/json', 'Accept: application/json'];
+    if ($http) [$code] = $http($api . '/admin/blog/drafts', $headers, $body);
+    else {
+        $ch = curl_init($api . '/admin/blog/drafts');
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false]);
+        curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    }
+    return match (true) {
+        $code === 400 => '✅ Связь есть: сайт принял ключ и разрешает публиковать статьи сразу',
+        $code === 403 => 'Ключ сайт принял, но публиковать сразу пока не разрешено — разработчику нужно добавить BlogDrafts__AllowPublish=true',
+        $code === 401 => 'Сайт не принял ключ — разработчику нужно вписать отпечаток ключа (BlogDrafts__ApiKeySha256) ровно как показан ниже',
+        $code === 404 => 'На сайте нет адреса для приёма статей — обновление сайта ещё не выложено',
+        $code === 429 => 'Сайт просит подождать (много запросов) — попробуйте через минуту',
+        $code === 0 => 'Сайт не ответил — попробуйте позже',
+        default => "Неожиданный ответ сайта (код $code) — напишите разработчику",
+    };
 }

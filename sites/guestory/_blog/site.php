@@ -15,7 +15,7 @@ if (!defined('SITE_BRAND')) define('SITE_BRAND', 'Guestory');
 if (!defined('SITE_BRAND_UPPER')) define('SITE_BRAND_UPPER', 'GUESTORY.KZ');
 if (!defined('SITE_DATA')) define('SITE_DATA', '../../guestory-data');
 if (!defined('SITE_INDEXNOW_KEY')) define('SITE_INDEXNOW_KEY', 'headless');
-if (!defined('SITE_SETUP_SHA256')) define('SITE_SETUP_SHA256', '15fb77f34116e4edb97bd845f4f37d5740cf86b9bda46a559438a8257eec3c4f');
+if (!defined('SITE_SETUP_SHA256')) define('SITE_SETUP_SHA256', 'ad80fc461a7f9e2928b6928ef04078ae213d2cc61a755e184d64f8ea837ad34c');
 if (!defined('SITE_COOKIE')) define('SITE_COOKIE', 'gs_admin');
 if (!defined('NICHE_ABOUT')) define('NICHE_ABOUT', 'Guestory (guestory.kz) — компания из Астаны, которая комплексно оснащает отели и гостиницы в Казахстане: гостиничный текстиль, гостевые принадлежности и косметика, техника, мебель, ресторан и кухня, униформа и брендирование; шоу-рум в Астане, оснащение «под ключ», доставка по Казахстану.');
 if (!defined('NICHE_READER')) define('NICHE_READER', 'владелец или управляющий отеля, гостиницы, хостела или апарт-отеля, закупщик, руководитель хозяйственной службы');
