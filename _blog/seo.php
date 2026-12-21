@@ -15,7 +15,8 @@ require_once __DIR__ . '/seo_checks.php';   // темы, «не тот тип с
 const SEO_EVERY = 7 * 86400;      // полная проверка раз в неделю
 const SEO_STEP_LEASE = 150;       // шаг дольше этого — точно оборван хостингом
 const SEO_CHECK_EVERY = 600;      // как часто заходы на сайт проверяют, не пора ли
-const GSC_SITE = 'sc-domain:' . SITE_HOST;
+// ресурс в Search Console: обычно «доменный» (sc-domain:сайт); если заведён «по префиксу URL» — SITE_GSC_PROPERTY (https://сайт/)
+define('GSC_SITE', defined('SITE_GSC_PROPERTY') && SITE_GSC_PROPERTY !== '' ? SITE_GSC_PROPERTY : 'sc-domain:' . SITE_HOST);
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 const CTR_CURVE = [1 => .28, 2 => .15, 3 => .10, 4 => .07, 5 => .05, 6 => .04, 7 => .03, 8 => .025, 9 => .02, 10 => .018];
 const LINKS_PER_STEP = 3;         // статей на один шаг перелинковки
@@ -501,6 +502,18 @@ const ENGINE_NAMES = ['chatgpt' => 'ChatGPT', 'claude' => 'Claude'];
 function seo_plan(bool $full = true): array
 {
     $steps = [];
+    if (headless()) {
+        // безголовый блог (статьи на чужом сайте): Search Console, индексация наших статей и ответы ИИ. Правки и ссылки
+        // в уже вышедших статьях на чужой сайт не доходят, а страницы сайта и скорость каждую неделю проверяет пульт (hub/extseo.php)
+        if (!$full) return [];
+        if (gsc_account()) {
+            $steps[] = 'gsc';
+            foreach (array_chunk(index_due(), INDEX_PER_STEP) as $chunk) $steps[] = 'index:' . implode(',', $chunk);
+        }
+        foreach (geo_engines() as $e) foreach (seo_settings()['geo_prompts'] as $i => $_) $steps[] = "geo:$e:$i";
+        if ($steps) $steps[] = 'report';
+        return $steps;
+    }
     if ($full && gsc_account()) array_push($steps, 'gsc', 'tune');
     if ($full && gsc_account()) {
         foreach (array_chunk(index_due(), INDEX_PER_STEP) as $chunk) $steps[] = 'index:' . implode(',', $chunk);
@@ -547,7 +560,6 @@ function seo_start(?callable $fire = null): bool
  */
 function seo_maybe_kick(?callable $fire = null, ?int $now = null): void
 {
-    if (headless()) return;   // чужой сайт без Search Console у нас — его страницы проверяет пульт (hub/extseo.php)
     $now ??= time();
     $s = seo_state();
     $run = $s['run'] ?? null;

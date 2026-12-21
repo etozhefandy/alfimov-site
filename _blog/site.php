@@ -8,6 +8,8 @@ if (!defined('SITE_LEAD_CONSENT')) define('SITE_LEAD_CONSENT', false);
 if (!defined('NICHE_AUTHOR')) define('NICHE_AUTHOR', '');
 if (!defined('SITE_DIRECT_ADMIN')) define('SITE_DIRECT_ADMIN', false);
 if (!defined('SITE_HEADLESS')) define('SITE_HEADLESS', false);
+if (!defined('SITE_IMAGE_QUALITY')) define('SITE_IMAGE_QUALITY', 'medium');
+if (!defined('SITE_GSC_PROPERTY')) define('SITE_GSC_PROPERTY', '');
 if (!defined('SITE_KEYS_FROM')) define('SITE_KEYS_FROM', '');
 if (!defined('SITE_CLARITY')) define('SITE_CLARITY', 'z0he5x2t9s');
 if (!defined('SITE_HOST')) define('SITE_HOST', 'alfimov.kz');
