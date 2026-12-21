@@ -370,15 +370,29 @@ function gs_payload(array $a, array $trs, ?array $cover, array $cats): array
     return $payload;
 }
 
+/** Тип картинки по первым байтам файла (как проверяет сайт) → [mime, расширение] или null. */
+function gs_image_kind(string $h): ?array
+{
+    if (strlen($h) < 16) return null;
+    if (str_starts_with($h, "\xFF\xD8\xFF")) return ['image/jpeg', 'jpg'];
+    if (str_starts_with($h, "\x89PNG\r\n\x1A\n") && substr($h, 12, 4) === 'IHDR') return ['image/png', 'png'];
+    if (str_starts_with($h, 'RIFF') && substr($h, 8, 4) === 'WEBP' && in_array(substr($h, 12, 4), ['VP8 ', 'VP8L', 'VP8X'], true)) return ['image/webp', 'webp'];
+    return null;
+}
+
 /** Загрузить обложку статьи на сайт → ['assetUrl', 'objectKey'] или null (обложки нет). */
 function gs_upload_cover(array $a, string $key, ?callable $http = null): ?array
 {
     if (!preg_match('#^/blog/media/([a-z0-9][a-z0-9._-]{0,120}\.(webp|png|jpe?g))$#', (string) ($a['cover_path'] ?? ''), $m)) return null;
     $file = DATA_DIR . '/media/' . $m[1];
     if (!is_file($file)) return null;
-    $mime = ['webp' => 'image/webp', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'][$m[2]];
+    // сайт сверяет тип с содержимым файла, поэтому тип берём из самих байтов, а не из расширения
+    $kind = gs_image_kind((string) @file_get_contents($file, false, null, 0, 16));
+    if ($kind === null) return null;   // не картинка JPEG/PNG/WebP — публикуем без обложки, чем не публикуем вовсе
+    [$mime, $ext] = $kind;
+    $name = preg_replace('/\.[a-z]+$/', ".$ext", $m[1]);
     [$code, $body] = gs_http('POST', GS_API . '/admin/blog/drafts/assets', ['X-Guestory-Draft-Key: ' . $key, 'Accept: application/json'],
-        ['file' => new CURLFile($file, $mime, $m[1])], 60, $http);
+        ['file' => new CURLFile($file, $mime, $name)], 60, $http);
     $d = $code === 200 ? (json_decode($body, true)['data'] ?? null) : null;
     if (!is_array($d) || empty($d['assetUrl']) || empty($d['objectKey'])) throw new GsError(gs_api_error('обложка', $code, $body));
     return ['assetUrl' => (string) $d['assetUrl'], 'objectKey' => (string) $d['objectKey']];

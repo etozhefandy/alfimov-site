@@ -48,12 +48,14 @@ $api = [
 ];
 $calls = [];
 $posted = null;
+$uploaded = null;
 $routes = [];   // ответы на запись: [метод путь] => [код, тело]
-$http = function ($method, $url, $headers, $body) use (&$calls, &$posted, &$routes, $api) {
+$http = function ($method, $url, $headers, $body) use (&$calls, &$posted, &$uploaded, &$routes, $api) {
     $path = substr($url, strlen(GS_API));
     $calls[] = "$method $path";
     if (isset($routes["$method $path"])) {
         if ($method === 'POST' && $path === '/admin/blog/drafts') $posted = ['headers' => $headers, 'body' => json_decode($body, true)];
+        if ($method === 'POST' && $path === '/admin/blog/drafts/assets' && ($body['file'] ?? null) instanceof CURLFile) $uploaded = ['mime' => $body['file']->getMimeType(), 'name' => $body['file']->getPostFilename()];
         return $routes["$method $path"];
     }
     if ($method === 'GET' && array_key_exists($path, $api)) return [200, json_encode(['success' => true, 'data' => $api[$path]])];
@@ -94,7 +96,7 @@ $art = save_article(['slug' => 'polotenca-dlya-gostinicy', 'title' => 'Поло�
     'description' => 'Как выбрать полотенца для отеля.', 'lead' => 'Плотность, размеры и запас.', 'body_md' => "Ответ.\n\n## Размеры\n\n[Полотенце](/ru/product/polotence-70-140/)",
     'category' => 'Закупки', 'faq' => [['q' => 'Какая плотность?', 'a' => '450–550 г/м².']], 'status' => 'scheduled', 'publish_at' => '2026-12-23T10:00', 'cover_path' => '/blog/media/cover.webp']);
 @mkdir("$tmp/data/media", 0777, true);
-file_put_contents("$tmp/data/media/cover.webp", 'RIFF');
+file_put_contents("$tmp/data/media/cover.webp", base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC'));   // внутри — PNG, хоть имя и .webp
 save_article(['slug' => 'dalnyaya', 'title' => 'Статья через неделю', 'body_md' => 'Текст', 'status' => 'scheduled', 'publish_at' => '2026-12-30T10:00']);
 $langs = [];
 $post = function (array $body) use (&$langs, $sse) {
@@ -128,6 +130,9 @@ $calls = [];
 $r = site_ext_tick($http, $post, $now);
 check($r['published'] === ['polotenca-dlya-gostinicy'] && $r['error'] === '', 'вышла по расписанию — опубликована');
 check($calls === ['GET /blog/posts/polotenca-dlya-gostinicy', 'POST /admin/blog/drafts/assets', 'POST /admin/blog/drafts'], 'проверка адреса → обложка → статья');
+check(($uploaded['mime'] ?? '') === 'image/png' && ($uploaded['name'] ?? '') === 'cover.png', 'тип обложки — по содержимому файла (сайт сверяет), не по расширению');
+check(gs_image_kind(base64_decode('UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vz0AAA=')) === ['image/webp', 'webp'] && gs_image_kind("\xFF\xD8\xFF\xDB" . str_repeat("\0", 12))[0] === 'image/jpeg'
+    && gs_image_kind('<svg xmlns="http://www.w3.org/2000/svg"/>') === null, 'WebP и JPEG узнаём, всё остальное — без обложки');
 $b = $posted['body'];
 check(in_array('X-Guestory-Draft-Key: ' . str_repeat('ab', 32), $posted['headers'], true) && $b['publish'] === true, 'с ключом интеграции и флагом «публиковать сразу»');
 check($b['slug'] === 'polotenca-dlya-gostinicy' && $b['title'] === 'Полотенца для гостиницы' && $b['excerpt'] === 'Плотность, размеры и запас.'
