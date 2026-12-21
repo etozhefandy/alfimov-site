@@ -70,7 +70,11 @@ $geo = lead_geo((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 $data = ext_lead_data($slug, $_POST, $phone, $geo);
 $text = ext_lead_text($data);
 $sent = tg_on_site(ext_tg_site($slug), fn() => tg_send_lead($text));
-if (!$sent) ext_reply(false, 502);
+if (!$sent) {
+    error_log("ext-lead $slug: Telegram не принял заявку — 502, отправитель повторит");
+    ext_reply(false, 502);   // id не отмечен принятым — повтор отправителя заведёт заявку заново
+}
+ext_mark_seen($slug, $externalId);
 
 // Человеку отвечаем сразу, а в CRM заказчика (если подключена в пульте) отправляем уже после ответа.
 http_response_code(200);
