@@ -27,10 +27,12 @@ check(admin_url() === 'https://admin.alfimov.kz/s/guestory.kz/admin', 'ссыл�
 $fired = [];
 queue_fire('s3cret', function ($u) use (&$fired) { $fired[] = $u; });
 check($fired === ['https://admin.alfimov.kz/t/guestory.kz/api/queue-tick.php?k=s3cret'], 'очередь будит себя через пульт');
-file_put_contents("$tmp/alfimov-data/settings.json", json_encode(['anthropic_key' => 'sk-ant', 'openai_key' => 'sk-oa', 'password_hash' => 'x']));
+file_put_contents("$tmp/alfimov-data/settings.json", json_encode(['anthropic_key' => 'sk-ant', 'openai_key' => 'sk-oa', 'password_hash' => 'x',
+    'gsc_key' => ['client_email' => 'robot@alfimov.iam.gserviceaccount.com', 'private_key' => 'k', 'token_uri' => 'https://oauth2.googleapis.com/token']]));
 $s = settings();
 check($s['anthropic_key'] === 'sk-ant' && $s['openai_key'] === 'sk-oa' && !isset($s['password_hash']), 'ключи Claude и OpenAI — от alfimov.kz (больше ничего оттуда не берём)');
 check(queue_settings()['ready'], 'автопилот готов к работе без отдельного ввода ключей');
+check((gsc_account()['client_email'] ?? '') === 'robot@alfimov.iam.gserviceaccount.com', 'Search Console — тот же робот, что у alfimov.kz');
 $seoFired = [];
 seo_maybe_kick(function ($u) use (&$seoFired) { $seoFired[] = $u; });
 check($seoFired === [], 'SEO-автопилот движка выключен (сайт проверяет пульт)');
