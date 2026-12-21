@@ -60,7 +60,10 @@ $calls = [];
 $posted = null;
 $uploaded = null;
 $routes = [];   // ответы на запись: [метод путь] => [код, тело]
-$http = function ($method, $url, $headers, $body) use (&$calls, &$posted, &$uploaded, &$routes, $api) {
+$indexnow = [];
+$indexnowCode = 403;   // файла-ключа на сайте ещё нет
+$http = function ($method, $url, $headers, $body) use (&$calls, &$posted, &$uploaded, &$routes, &$indexnow, &$indexnowCode, $api) {
+    if (str_starts_with($url, 'https://api.indexnow.org/')) { $indexnow[] = json_decode($body, true); return [$indexnowCode, '']; }
     $path = substr($url, strlen(GS_API));
     $calls[] = "$method $path";
     if (isset($routes["$method $path"])) {
@@ -152,9 +155,19 @@ check(array_column($b['translations'], 'languageCode') === ['kk', 'en', 'zh'] &&
 check(str_contains($b['translations'][1]['contentJson'], '"href":"/en/product/polotence-70-140"') && str_contains($b['contentJson'], '"href":"/ru/product/polotence-70-140"'), 'ссылки в каждой версии — на свой язык');
 $st = gs_status();
 check(($st['done']['polotenca-dlya-gostinicy'] ?? '') === 'post-1' && $st['posts'][0]['url'] === 'https://guestory.kz/ru/blog/polotenca-dlya-gostinicy' && $st['error'] === '', 'в пульте: опубликовано со ссылкой, ошибки нет');
+$in = $indexnow[0] ?? [];
+check(count($indexnow) === 1 && $in['host'] === 'guestory.kz' && $in['keyLocation'] === 'https://guestory.kz/' . GS_INDEXNOW_KEY . '.txt'
+    && $in['urlList'] === ['https://guestory.kz/ru/blog/polotenca-dlya-gostinicy', 'https://guestory.kz/kk/blog/polotenca-dlya-gostinicy',
+        'https://guestory.kz/en/blog/polotenca-dlya-gostinicy', 'https://guestory.kz/zh/blog/polotenca-dlya-gostinicy'], 'IndexNow: сразу после выхода — все четыре языка');
 $calls = [];
 $r = site_ext_tick($http, $post, $now);
 check($r['published'] === [] && $calls === [], 'второй раз не отправляем');
+check(count($indexnow) === 1, 'IndexNow не принял — не долбим каждые полчаса');
+$indexnowCode = 202;
+site_ext_tick($http, $post, $now + GS_INDEXNOW_RETRY);
+check(count($indexnow) === 2 && !empty(gs_status()['indexnow']['polotenca-dlya-gostinicy']), 'через 6 часов — повтор; принял — запомнили');
+site_ext_tick($http, $post, $now + 2 * GS_INDEXNOW_RETRY);
+check(count($indexnow) === 2, 'принятое больше не отправляем');
 
 echo "защита от дублей\n";
 $a2 = save_article(['slug' => 'hotel-linen-stock-calculation', 'title' => 'Как рассчитать запас белья', 'body_md' => 'Текст', 'status' => 'scheduled', 'publish_at' => '2026-12-23T09:00']);
