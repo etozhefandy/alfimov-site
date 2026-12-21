@@ -16,6 +16,7 @@ function pult_libs(): void
     require_once __DIR__ . '/clients.php';
     require_once __DIR__ . '/clarity.php';
     require_once __DIR__ . '/extseo.php';
+    require_once __DIR__ . '/extblog.php';
 }
 
 // ---------------------------------------------------------------- маршруты
@@ -23,6 +24,17 @@ function pult_libs(): void
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 header('Referrer-Policy: same-origin');
+
+// Служебные адреса «безголовых» блогов (движок без своего домена, SITE_HEADLESS — hub/extblog.php): /t/<host>/api/<имя>.php.
+// Только известные файлы движка (очередь, обложки, SEO, публикация) — секрет проверяет сам файл (без него 404), входа в пульт нет.
+if (($_GET['p'] ?? '') === 'tick') {
+    $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
+    $e = (string) ($_GET['e'] ?? '');
+    if (!$site || empty($site['headless']) || !in_array($e, ['queue-tick', 'cover-tick', 'seo-tick', 'ext-tick'], true)
+        || !is_file($site['root'] . "/api/$e.php")) { http_response_code(404); exit; }
+    require $site['root'] . "/api/$e.php";
+    exit;
+}
 
 // Сайты с посетителями будят пульт раз в 12 часов (_hub.php: hub_tick_kick) — проверить домены, SSL, сводку Clarity.
 // Только со служебным ключом (hub-data/tick.key, его читают сайты этой подписки) и в заголовке, не в адресе.
@@ -35,6 +47,8 @@ if (isset($_GET['tick'])) {
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     ignore_user_abort(true);
     @set_time_limit(180);
+    pult_ext_kick();          // безголовые блоги (hub/extblog.php): очередь статей и публикация — раз в 30 минут
+    if ($_GET['tick'] === 'ext') exit;
     pult_monitor(false);
     pult_clarity_daily();     // сводка Clarity за сутки — раз в день
     pult_clarity_weekly();    // по понедельникам — отчёт в Telegram

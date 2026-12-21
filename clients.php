@@ -112,7 +112,7 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         'site' => '<div class="muted">Заявки с самого сайта ' . pult_h($client['site']) . ' (не с рекламных страниц) — своя группа Telegram '
             . 'и журнал заявок у сайта в его собственной админке; здесь только подключение CRM.</div>',
         'ext' => '<div class="muted">Внешний сайт ' . pult_h($client['site']) . ' (не на нашем движке) — его собственные формы шлют заявку '
-            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_ext_crm_alias($client) . pult_ext_secret($client) . pult_client_leads($client) . pult_extseo_block($client),
+            . 'сюда напрямую; своя группа Telegram и журнал заявок — здесь же.</div>' . pult_client_tg($client) . pult_ext_crm_alias($client) . pult_ext_secret($client) . pult_client_leads($client) . pult_extblog_block($client) . pult_extseo_block($client),
         default => '<div class="muted">Рекламные страницы на ' . pult_h($client['site']) . '</div><div class="row">' . $pages . '</div>'
             . pult_client_tg($client) . pult_client_leads($client),
     };
@@ -146,6 +146,7 @@ function pult_client_action(array $client, string $do, array $post): void
 {
     $slug = $client['slug'];
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extseo_action($client, $do)) !== null) pult_client_page($client, $msg);
+    if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extblog_action($client, $do)) !== null) pult_client_page($client, $msg);
     if ($do === 'ext_crm_as') {
         $all = ext_clients();
         if (isset($all[$slug])) {

@@ -233,7 +233,9 @@ function pult_sites(): array
             if ($c['SITE_HOST'] === '' || isset($sites[$c['SITE_HOST']]) || !is_file("$root/admin/api.php")) continue;
             $sites[$c['SITE_HOST']] = ['host' => $c['SITE_HOST'], 'brand' => $c['SITE_BRAND'] ?: $c['SITE_HOST'],
                 'url' => $c['SITE_URL'] ?: 'https://' . $c['SITE_HOST'], 'root' => $root,
-                'data' => dirname($root) . '/' . ($c['SITE_DATA'] ?: 'alfimov-data'), 'clarity' => $c['SITE_CLARITY']];
+                'data' => dirname($root) . '/' . ($c['SITE_DATA'] ?: 'alfimov-data'), 'clarity' => $c['SITE_CLARITY'],
+                // движок без своего домена: статьи уходят на чужой сайт, пинки — через пульт (hub/extblog.php)
+                'headless' => str_contains($src, "define('SITE_HEADLESS', true)")];
         }
     }
     ksort($sites);
