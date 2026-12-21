@@ -36,7 +36,7 @@ check((gsc_account()['client_email'] ?? '') === 'robot@alfimov.iam.gserviceaccou
 check(GSC_SITE === 'https://guestory.kz/', 'ресурс guestory в Search Console — по префиксу URL');
 $seoFired = [];
 seo_maybe_kick(function ($u) use (&$seoFired) { $seoFired[] = $u; });
-check($seoFired === [], 'SEO-автопилот движка выключен (сайт проверяет пульт)');
+check(count($seoFired) === 1 && str_starts_with($seoFired[0], 'https://admin.alfimov.kz/t/guestory.kz/api/seo-tick.php?k='), 'SEO-проверку guestory будит пульт через свой адрес');
 check(indexnow_send(['https://guestory.kz/ru/blog/x'], fn() => true) === false, 'IndexNow не шлём — страницы на чужом сайте');
 
 $k = [];
@@ -45,6 +45,13 @@ write_json(queue_file(), ['secret' => str_repeat('c3', 16)]);
 check(ext_kick_after_save(['status' => 'scheduled'], function ($u) use (&$k) { $k[] = $u; })
     && $k === ['https://admin.alfimov.kz/t/guestory.kz/api/ext-tick.php?k=' . str_repeat('c3', 16)], '«Опубликовать сейчас» — сразу будим отправку на сайт');
 check(!ext_kick_after_save(['status' => 'draft'], function ($u) use (&$k) { $k[] = $u; }) && count($k) === 1, 'черновик — не будим');
+
+
+$plan = seo_plan(true);
+check(!in_array('drift', $plan, true) && !in_array('speed', $plan, true) && !array_filter($plan, fn($x) => str_starts_with($x, 'links:') || $x === 'tune')
+    && count(array_filter($plan, fn($x) => str_starts_with($x, 'geo:'))) === 2 * count(NICHE_GEO_QUESTIONS) && end($plan) === 'report',
+    'SEO-автопилот guestory: ответы ChatGPT и Claude и отчёт; правок вышедших статей, сторожка и скорости нет (их делает пульт)');
+check(seo_plan(false) === [], 'между полными проверками — ничего');
 
 echo "каталог guestory.kz для ссылок в статьях\n";
 $api = [
