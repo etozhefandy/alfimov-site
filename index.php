@@ -12,9 +12,10 @@ function pult_libs(): void
     $done = true;
     pult_env();
     $lib = fn(string $f) => is_file(__DIR__ . "/$f") ? __DIR__ . "/$f" : dirname(__DIR__) . "/static/api/$f";
-    foreach (['_crm.php', '_ext.php', '_foreign_leads.php', '_csp.php', '_hub.php', '_capi.php'] as $f) require_once $lib($f);
+    foreach (['_crm.php', '_ext.php', '_foreign_leads.php', '_csp.php', '_hub.php', '_capi.php', '_seo_watch.php'] as $f) require_once $lib($f);
     require_once __DIR__ . '/clients.php';
     require_once __DIR__ . '/clarity.php';
+    require_once __DIR__ . '/extseo.php';
 }
 
 // ---------------------------------------------------------------- маршруты
@@ -37,6 +38,7 @@ if (isset($_GET['tick'])) {
     pult_monitor(false);
     pult_clarity_daily();     // сводка Clarity за сутки — раз в день
     pult_clarity_weekly();    // по понедельникам — отчёт в Telegram
+    pult_extseo_weekly();     // раз в неделю — SEO-проверка внешних сайтов заказчиков (hub/extseo.php)
     exit;
 }
 pult_tick_key();   // создать ключ, если его ещё нет — сайты начнут будить пульт
