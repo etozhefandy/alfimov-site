@@ -33,6 +33,7 @@ $s = settings();
 check($s['anthropic_key'] === 'sk-ant' && $s['openai_key'] === 'sk-oa' && !isset($s['password_hash']), 'ключи Claude и OpenAI — от alfimov.kz (больше ничего оттуда не берём)');
 check(queue_settings()['ready'], 'автопилот готов к работе без отдельного ввода ключей');
 check((gsc_account()['client_email'] ?? '') === 'robot@alfimov.iam.gserviceaccount.com', 'Search Console — тот же робот, что у alfimov.kz');
+check(GSC_SITE === 'https://guestory.kz/', 'ресурс guestory в Search Console — по префиксу URL');
 $seoFired = [];
 seo_maybe_kick(function ($u) use (&$seoFired) { $seoFired[] = $u; });
 check($seoFired === [], 'SEO-автопилот движка выключен (сайт проверяет пульт)');

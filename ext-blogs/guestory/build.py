@@ -77,6 +77,7 @@ def site_consts():
         "SITE_COOKIE": "gs_admin", "SITE_TG_LABEL": "блог guestory",
         "SITE_TG_HUB_UP": 2,   # бот и hub-data — в корне подписки: …/admin.alfimov.kz/sites/guestory → 2 уровня выше
         "SITE_HEADLESS": True, "SITE_KEYS_FROM": "alfimov-data",
+        "SITE_GSC_PROPERTY": "https://guestory.kz/",   # ресурс guestory в Search Console заведён по префиксу URL
         "NICHE_ABOUT": n["about"], "NICHE_READER": n["reader"], "NICHE_CTA": n["cta"], "NICHE_AUTHOR": n["author"],
         "NICHE_SEEDS": n["seeds"], "NICHE_SEED_PATTERNS": n["patterns"], "NICHE_GEO_QUESTIONS": n["geo_questions"],
         "NICHE_BRAND_RE": n["brand_re"], "NICHE_IMAGE_STYLE": n["image_style"],
