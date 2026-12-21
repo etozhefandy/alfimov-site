@@ -43,8 +43,12 @@ NICHE = {
         "Кто в Казахстане оснащает отели под ключ?",
     ],
     "brand_re": r"/guestory|гестори/iu",
-    "image_style": "Editorial photo for a Kazakhstan hotel supply company blog: real hotel rooms, crisp linen and towels, "
-                   "guest amenities, hotel equipment, linen rooms and showrooms; soft natural light, calm premium hospitality look.",
+    # как обложки в блоге самого guestory.kz: предметная съёмка товара на светлом фоне, без людей
+    "image_style": "Clean studio product photography in the style of a premium hotel supply catalog: the products from the article "
+                   "(white hotel bed linen, pillows, towels, bathrobes, guest amenities, tableware or hotel equipment) neatly folded, "
+                   "stacked or arranged as a calm still life on a light warm-grey seamless backdrop or a pale tabletop; soft diffused "
+                   "daylight from one side, gentle natural shadows, airy minimal composition with empty space; muted white, cream, "
+                   "beige and greige palette; no people, no hands, no rooms full of clutter.",
 }
 
 UI = {
