@@ -39,6 +39,13 @@ seo_maybe_kick(function ($u) use (&$seoFired) { $seoFired[] = $u; });
 check($seoFired === [], 'SEO-автопилот движка выключен (сайт проверяет пульт)');
 check(indexnow_send(['https://guestory.kz/ru/blog/x'], fn() => true) === false, 'IndexNow не шлём — страницы на чужом сайте');
 
+$k = [];
+check(!ext_kick_after_save(['status' => 'scheduled'], function ($u) use (&$k) { $k[] = $u; }), 'секрета очереди ещё нет — будить нечем');
+write_json(queue_file(), ['secret' => str_repeat('c3', 16)]);
+check(ext_kick_after_save(['status' => 'scheduled'], function ($u) use (&$k) { $k[] = $u; })
+    && $k === ['https://admin.alfimov.kz/t/guestory.kz/api/ext-tick.php?k=' . str_repeat('c3', 16)], '«Опубликовать сейчас» — сразу будим отправку на сайт');
+check(!ext_kick_after_save(['status' => 'draft'], function ($u) use (&$k) { $k[] = $u; }) && count($k) === 1, 'черновик — не будим');
+
 echo "каталог guestory.kz для ссылок в статьях\n";
 $api = [
     '/catalog/categories' => [['name' => 'Товары', 'slug' => 'tovary', 'description' => null, 'children' => [
