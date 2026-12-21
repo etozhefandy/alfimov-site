@@ -23,6 +23,9 @@ const GS_TRANSLATE_AHEAD = 172800;     // переводим за 2 дня до 
 const GS_TICK_BUDGET = 200;            // секунд работы за один пинок (PHP-лимит хостинга 300 с, перевод — до 90 с)
 const GS_CONTENT_MAX = 50000;          // ContentJson на сайте — не длиннее
 const GS_DEFAULT_CATEGORY = 'Гайды для отелей';
+// IndexNow (Bing — на нём поиск ChatGPT и Copilot — и Яндекс): ключ не секретный, он же лежит файлом на guestory.kz/<ключ>.txt
+const GS_INDEXNOW_KEY = '49ecf5f35f922fbc09745994b81ff111';
+const GS_INDEXNOW_RETRY = 21600;        // не приняли (например, файла-ключа ещё нет на сайте) — повторяем раз в 6 часов
 
 class GsError extends RuntimeException {}
 
@@ -58,6 +61,22 @@ function gs_get(string $path, ?callable $http = null)
     [$code, $body] = gs_http('GET', GS_API . $path, ['Accept: application/json'], null, 20, $http);
     $d = $code === 200 ? json_decode($body, true) : null;
     return is_array($d) && !empty($d['success']) && array_key_exists('data', $d) ? $d['data'] : null;
+}
+
+/** IndexNow: сообщаем поисковикам о вышедших статьях — сразу на всех четырёх языках. → принял ли сервис (2xx). */
+function gs_indexnow(array $slugs, ?callable $http = null): bool
+{
+    $urls = [];
+    foreach ($slugs as $slug) foreach (['ru', 'kk', 'en', 'zh'] as $l) $urls[] = GS_SITE . "/$l/blog/$slug";
+    if (!$urls) return false;
+    $body = json_encode(['host' => parse_url(GS_SITE, PHP_URL_HOST), 'key' => GS_INDEXNOW_KEY,
+        'keyLocation' => GS_SITE . '/' . GS_INDEXNOW_KEY . '.txt', 'urlList' => $urls], JSON_UNESCAPED_SLASHES);
+    try {
+        [$code] = gs_http('POST', 'https://api.indexnow.org/indexnow', ['Content-Type: application/json; charset=utf-8'], $body, 10, $http);
+    } catch (Throwable $ex) {
+        return false;
+    }
+    return $code >= 200 && $code < 300;
 }
 
 // ---------------------------------------------------------------- каталог для ссылок
@@ -485,6 +504,16 @@ function site_ext_tick(?callable $http = null, ?callable $post = null, ?int $now
             $out['published'][] = $a['slug'];
             $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             gs_notify("✅ <b>Статья вышла на guestory.kz</b>\n\n«" . $e($a['title']) . "»\nНа русском, казахском, английском и китайском.\n\n<a href=\"" . $e($url) . '">Открыть на сайте</a>');
+        }
+
+        // 3. IndexNow — о наших вышедших статьях; не приняли — повторим через 6 часов
+        $sent = (array) ($st['indexnow'] ?? []);
+        $fresh = array_values(array_filter(array_keys($done), fn($s) => $done[$s] !== 'theirs' && empty($sent[$s])));
+        if ($fresh && (in_array(true, array_map(fn($s) => in_array($s, $out['published'], true), $fresh), true)
+                || $now - (int) ($st['indexnow_try'] ?? 0) >= GS_INDEXNOW_RETRY)) {
+            $st['indexnow_try'] = $now;
+            if (gs_indexnow($fresh, $http)) foreach ($fresh as $s) $sent[$s] = $now;
+            $st['indexnow'] = $sent;
         }
 
         // ошибку сообщаем в Telegram один раз (пока она та же), в пульте она видна всегда

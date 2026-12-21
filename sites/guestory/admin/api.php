@@ -309,7 +309,7 @@ try {
     if ($method === 'GET' && $route === 'api/leads') {
         $months = lead_months();
         $month = (string) ($_GET['m'] ?? '') ?: ($months[0] ?? now()->format('Y-m'));
-        reply(['months' => $months, 'month' => $month, 'leads' => leads_list($month)]);
+        reply(['months' => $months, 'month' => $month, 'leads' => array_map(fn($l) => $l + ['wa' => lead_wa_url($l)], leads_list($month))]);
     }
     if ($method === 'GET' && $route === 'api/articles') {
         reply(['articles' => array_map('article_view', load_all()), 'now' => now()->format('Y-m-d\TH:i'),
