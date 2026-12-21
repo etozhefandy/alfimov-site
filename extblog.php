@@ -84,6 +84,7 @@ function pult_extblog_block(array $client): string
         . '<div class="card crm"><div class="row"><a class="btn main" href="/s/' . pult_h($site['host']) . '/admin/">Блог: темы, очередь, расписание</a></div>'
         . $keyHtml
         . ($pending ? '<p class="muted">Готовятся к выходу (перевод): ' . pult_h(implode(', ', array_map('strval', $pending))) . '</p>' : '')
+        . pult_extblog_translations($site)
         . ($err !== '' ? '<p class="err">Последняя ошибка: ' . pult_h($err) . '</p>' : '')
         . ($list !== '' ? '<p class="muted" style="margin-bottom:4px">Опубликовано:</p><ul style="margin:0;padding-left:18px;font-size:14px">' . $list . '</ul>' : '<p class="muted">Опубликованных статей пока нет.</p>')
         . '</div>';
@@ -137,4 +138,23 @@ function pult_extblog_probe(array $site, ?callable $http = null): string
         $code === 0 => 'Сайт не ответил — попробуйте позже',
         default => "Неожиданный ответ сайта (код $code) — напишите разработчику",
     };
+}
+
+/** Какие переводы уже готовы (файлы <данные>/ext/tr/<адрес>.<язык>.json) — по статьям, которые ещё не вышли. */
+function pult_extblog_translations(array $site): string
+{
+    $st = json_decode((string) @file_get_contents($site['data'] . '/ext/status.json'), true) ?: [];
+    $done = (array) ($st['done'] ?? []);
+    $by = [];
+    foreach (glob($site['data'] . '/ext/tr/*.json') ?: [] as $f) {
+        if (!preg_match('/^([a-z0-9-]+)\.([a-z]{2})\.json$/', basename($f), $m) || isset($done[$m[1]])) continue;
+        $by[$m[1]][] = $m[2];
+    }
+    if (!$by) return '';
+    $rows = '';
+    foreach ($by as $slug => $langs) {
+        usort($langs, fn($a, $b) => array_search($a, ['kk', 'en', 'zh']) <=> array_search($b, ['kk', 'en', 'zh']));
+        $rows .= '<li>' . pult_h($slug) . ': ' . pult_h(implode(', ', $langs)) . '</li>';
+    }
+    return '<p class="muted" style="margin-bottom:4px">Переводы готовы (из kk, en, zh):</p><ul style="margin:0 0 8px;padding-left:18px;font-size:14px">' . $rows . '</ul>';
 }
