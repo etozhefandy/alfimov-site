@@ -71,7 +71,13 @@ $data = ext_lead_data($slug, $_POST, $phone, $geo);
 $text = ext_lead_text($data);
 $sent = tg_on_site(ext_tg_site($slug), fn() => tg_send_lead($text));
 if (!$sent) {
-    error_log("ext-lead $slug: Telegram не принял заявку — 502, отправитель повторит");
+    $why = tg_last_error();
+    error_log("ext-lead $slug: Telegram не принял заявку — 502, отправитель повторит ($why)");
+    if ($trustedServer) {   // серверу заказчика — причина для журнала (без данных клиента); браузеру — нет
+        http_response_code(502);
+        echo json_encode(['ok' => false, 'error' => 'telegram: ' . $why], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     ext_reply(false, 502);   // id не отмечен принятым — повтор отправителя заведёт заявку заново
 }
 ext_mark_seen($slug, $externalId);
