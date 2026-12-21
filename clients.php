@@ -11,10 +11,26 @@ declare(strict_types=1);
  * У 'site' своя группа и свой журнал заявок уже есть в его собственной админке, здесь только CRM.
  * У 'ext' своя группа и журнал — здесь же (у сайта своей админки нет), как у 'lp'.
  */
+/** Внешний сайт с этим доменом (его формы шлют заявки в ext-lead.php) → его код в пульте, или null. */
+function pult_ext_for_host(string $host): ?string
+{
+    $host = preg_replace('/^www\./', '', strtolower($host));
+    foreach (ext_clients() as $slug => $ec) {
+        $h = preg_replace('/^www\./', '', strtolower((string) parse_url((string) ($ec['origin'] ?? ''), PHP_URL_HOST)));
+        if ($h !== '' && $h === $host) return (string) $slug;
+    }
+    return null;
+}
+
 function pult_client(string $slug): ?array
 {
     foreach (pult_landings() as $c) if ($c['slug'] === $slug) return $c;
-    foreach (pult_sites() as $s) if ($s['host'] === $slug) return ['slug' => $s['host'], 'name' => $s['brand'], 'site' => $s['host'], 'pages' => [], 'kind' => 'site'];
+    foreach (pult_sites() as $s) {
+        if ($s['host'] !== $slug) continue;
+        // безголовый блог (статьи на чужом сайте): своих форм нет — заявки и CRM у страницы внешнего сайта
+        if (!empty($s['headless']) && ($ext = pult_ext_for_host($s['host'])) !== null) return pult_client($ext);
+        return ['slug' => $s['host'], 'name' => $s['brand'], 'site' => $s['host'], 'pages' => [], 'kind' => 'site'];
+    }
     $ext = ext_clients()[$slug] ?? null;
     if ($ext !== null) return ['slug' => $slug, 'name' => (string) $ext['name'], 'site' => (string) ($ext['origin'] ?? $slug), 'pages' => [], 'kind' => 'ext'];
     return null;

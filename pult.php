@@ -602,8 +602,12 @@ function pult_dashboard(string $msg = ''): void
         $cards .= '<div class="card"><h3>' . pult_h($s['brand']) . '</h3><div class="muted">' . pult_h($s['host']) . ' · сборка ' . pult_h($ver) . '</div>'
             . $blog
             . '<div class="pills">' . pult_http_pill(array_key_exists('http', $d) ? $d['http'] : 0) . pult_days_pill($d['domain'], 'Домен') . (($d['http'] ?? 0) === -1 ? '<span class="pill bad">SSL: недействителен</span>' : pult_days_pill($d['ssl'], 'SSL')) . '</div>'
-            . '<div class="row"><a class="btn main" href="/s/' . pult_h($s['host']) . '/admin/">Блог, SEO, заявки</a>'
-            . '<a class="btn" href="/?p=client&amp;c=' . pult_h($s['host']) . '">CRM</a>'
+            . (!empty($s['headless'])
+                // безголовый блог: статьи и SEO здесь, а заявки и CRM — у страницы внешнего сайта (его формы)
+                ? '<div class="row"><a class="btn main" href="/s/' . pult_h($s['host']) . '/admin/">Блог и SEO</a>'
+                    . '<a class="btn" href="/?p=client&amp;c=' . pult_h(pult_ext_for_host($s['host']) ?? $s['host']) . '">Заявки с сайта и CRM</a>'
+                : '<div class="row"><a class="btn main" href="/s/' . pult_h($s['host']) . '/admin/">Блог, SEO, заявки</a>'
+                    . '<a class="btn" href="/?p=client&amp;c=' . pult_h($s['host']) . '">CRM</a>')
             . '<a class="btn" href="' . pult_h($s['url']) . '/" target="_blank" rel="noopener">Открыть сайт</a></div></div>';
     }
     if ($cards === '') $cards = '<div class="card muted">Сайтов на движке в этой подписке не найдено.</div>';
