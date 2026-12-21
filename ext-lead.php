@@ -13,6 +13,7 @@ require_once is_file(__DIR__ . '/_ext.php') ? __DIR__ . '/_ext.php' : dirname(__
 require_once is_file(__DIR__ . '/_phone.php') ? __DIR__ . '/_phone.php' : dirname(__DIR__) . '/static/api/_phone.php';
 require_once is_file(__DIR__ . '/_geo.php') ? __DIR__ . '/_geo.php' : dirname(__DIR__) . '/static/api/_geo.php';
 require_once is_file(__DIR__ . '/_hub.php') ? __DIR__ . '/_hub.php' : dirname(__DIR__) . '/static/api/_hub.php';
+pult_env();   // путь к общей папке бота (tg-config.php, группы) — без него Telegram «без токена» и каждая заявка 502 (так было 18–21.12)
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Robots-Tag: noindex');
