@@ -40,16 +40,16 @@ return [
     'img_style' => NICHE_IMAGE_STYLE . ' Clean composition, natural colours, sharp detail, believable materials and light.',
     'links_role' => 'Ты SEO-редактор блога GUESTORY.KZ. Расставь внутренние ссылки между статьями блога.',
     'no_people_rule' => 'NO PEOPLE: no humans, faces, hands or silhouettes — hotel rooms, textiles, amenities, equipment and interiors only.',
-    'people_rule' => 'PEOPLE: authentic Central Asian (Kazakh) hotel staff — housekeepers, managers, chefs, procurement specialists — '
-        . 'in real Kazakhstan hotel settings, candid and mid-action, in neat uniforms, not posing, not looking at the camera, '
-        . 'no stock smiles; the scene explains the idea, faces are secondary.',
+    'people_rule' => 'PEOPLE: authentic Central Asian (Kazakh) hotel staff, but the PRODUCTS are the hero: they fill the foreground in sharp focus, '
+        . 'the person is secondary — hands at work, partly in frame or softly out of focus behind the products; candid, mid-action, neat uniforms, '
+        . 'not posing, not looking at the camera, no stock smiles.',
     'people_scenes' => [
-        'a housekeeper making a hotel bed with crisp white linen in a bright guest room',
-        'a hotel manager checking a stack of folded towels in a linen room',
-        'a procurement specialist comparing fabric samples at a showroom table',
-        'staff arranging guest amenities on a bathroom counter in a hotel room',
-        'a banquet team setting tables with tablecloths and tableware in an event hall',
-        'a hotel engineer installing a room safe or minibar in a guest room',
+        'close-up of crisp white hotel bed linen being smoothed onto a bed, a housekeeper\'s hands in frame, the guest room softly blurred behind',
+        'a neat stack of folded white hotel towels in the foreground, a housekeeper out of focus placing more on a linen-room shelf',
+        'fabric samples of hotel bed linen and towels laid out on a showroom table, a procurement specialist\'s hands comparing them',
+        'guest amenities neatly arranged on a marble bathroom counter, a staff member\'s hand placing the last item',
+        'a laid banquet table with white tablecloths and tableware in sharp focus, waiters softly blurred in the background',
+        'a white bathrobe and slippers prepared on a made hotel bed, a housekeeper partly in frame adjusting a pillow',
     ],
     'scene_bans' => 'Нельзя: текст, буквы и цифры в кадре, логотипы и значки брендов, экраны с интерфейсом и графиками, '
         . 'рукопожатия, неон, пластиковый 3D-рендер. Цвета называй словами, без кодов.',

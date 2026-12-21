@@ -43,12 +43,13 @@ NICHE = {
         "Кто в Казахстане оснащает отели под ключ?",
     ],
     "brand_re": r"/guestory|гестори/iu",
-    # как обложки в блоге самого guestory.kz: предметная съёмка товара на светлом фоне, без людей
-    "image_style": "Clean studio product photography in the style of a premium hotel supply catalog: the products from the article "
-                   "(white hotel bed linen, pillows, towels, bathrobes, guest amenities, tableware or hotel equipment) neatly folded, "
-                   "stacked or arranged as a calm still life on a light warm-grey seamless backdrop or a pale tabletop; soft diffused "
-                   "daylight from one side, gentle natural shadows, airy minimal composition with empty space; muted white, cream, "
-                   "beige and greige palette; no people, no hands, no rooms full of clutter.",
+    # обложки: товар — главный герой кадра (как в блоге самого guestory.kz), люди — живой фон и руки в работе
+    "image_style": "High-end editorial hospitality photography, magazine quality, shot on a full-frame camera with a 50-85mm lens: "
+                   "the hotel products from the article (white bed linen, pillows, towels, bathrobes, guest amenities, tableware or equipment) "
+                   "are the hero of the frame — in sharp focus, filling the foreground, with true-to-life fabric texture, weave and folds; "
+                   "people appear only as a natural secondary element (hands at work, a housekeeper or manager partly in frame or softly "
+                   "out of focus behind the products); bright airy premium hotel setting, soft diffused daylight, shallow depth of field, "
+                   "calm palette of white, cream, beige and greige with warm wood accents; photorealistic, no clutter.",
 }
 
 UI = {
@@ -81,7 +82,8 @@ def site_consts():
         "SITE_COOKIE": "gs_admin", "SITE_TG_LABEL": "блог guestory",
         "SITE_TG_HUB_UP": 2,   # бот и hub-data — в корне подписки: …/admin.alfimov.kz/sites/guestory → 2 уровня выше
         "SITE_HEADLESS": True, "SITE_KEYS_FROM": "alfimov-data",
-        "SITE_GSC_PROPERTY": "https://guestory.kz/",   # ресурс guestory в Search Console заведён по префиксу URL
+        "SITE_GSC_PROPERTY": "https://guestory.kz/",
+        "SITE_IMAGE_QUALITY": "high",   # обложки максимального качества   # ресурс guestory в Search Console заведён по префиксу URL
         "NICHE_ABOUT": n["about"], "NICHE_READER": n["reader"], "NICHE_CTA": n["cta"], "NICHE_AUTHOR": n["author"],
         "NICHE_SEEDS": n["seeds"], "NICHE_SEED_PATTERNS": n["patterns"], "NICHE_GEO_QUESTIONS": n["geo_questions"],
         "NICHE_BRAND_RE": n["brand_re"], "NICHE_IMAGE_STYLE": n["image_style"],
