@@ -7,6 +7,8 @@ if (!defined('SITE_LEAD_NAME')) define('SITE_LEAD_NAME', true);
 if (!defined('SITE_LEAD_CONSENT')) define('SITE_LEAD_CONSENT', false);
 if (!defined('NICHE_AUTHOR')) define('NICHE_AUTHOR', '');
 if (!defined('SITE_DIRECT_ADMIN')) define('SITE_DIRECT_ADMIN', false);
+if (!defined('SITE_HEADLESS')) define('SITE_HEADLESS', false);
+if (!defined('SITE_KEYS_FROM')) define('SITE_KEYS_FROM', '');
 if (!defined('SITE_CLARITY')) define('SITE_CLARITY', 'z0he5x2t9s');
 if (!defined('SITE_HOST')) define('SITE_HOST', 'alfimov.kz');
 if (!defined('SITE_URL')) define('SITE_URL', 'https://alfimov.kz');

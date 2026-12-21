@@ -547,6 +547,7 @@ function seo_start(?callable $fire = null): bool
  */
 function seo_maybe_kick(?callable $fire = null, ?int $now = null): void
 {
+    if (headless()) return;   // чужой сайт без Search Console у нас — его страницы проверяет пульт (hub/extseo.php)
     $now ??= time();
     $s = seo_state();
     $run = $s['run'] ?? null;
@@ -574,7 +575,7 @@ function seo_maybe_kick(?callable $fire = null, ?int $now = null): void
 /** Запрос на /api/seo-tick.php без ожидания ответа: шаг доработает на хостинге сам. */
 function seo_fire(array $s, ?callable $fire = null): void
 {
-    $url = parts()['site_url'] . '/api/seo-tick.php?k=' . $s['secret'];
+    $url = tick_base() . '/api/seo-tick.php?k=' . $s['secret'];
     if ($fire) { $fire($url); return; }
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => 1500, CURLOPT_NOSIGNAL => true, CURLOPT_CONNECTTIMEOUT_MS => 1000]);

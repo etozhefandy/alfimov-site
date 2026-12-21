@@ -340,7 +340,7 @@ function queue_fire_free(?callable $fire = null): void
 
 function queue_fire(string $secret, ?callable $fire = null, string $endpoint = 'queue-tick.php'): void
 {
-    $url = parts()['site_url'] . "/api/$endpoint?k=" . $secret;
+    $url = tick_base() . "/api/$endpoint?k=" . $secret;
     if ($fire) { $fire($url); return; }
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => 1500, CURLOPT_NOSIGNAL => true, CURLOPT_CONNECTTIMEOUT_MS => 1000]);
@@ -507,7 +507,7 @@ function queue_notify(array $a, bool $cover): void
     $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     tg_send(tg_owner(), "🗓 <b>Статья готова и стоит в плане</b> · " . $e(parse_url($site, PHP_URL_HOST)) . "\n\n«" . $e($a['title']) . "»\n"
         . "Выйдет " . $e($when) . ($cover ? ', с обложкой.' : ' — обложку не удалось сделать, можно добавить в админке.') . "\n\n"
-        . "<a href=\"$site/admin/preview/" . $e($a['slug']) . "\">Предпросмотр</a> · <a href=\"$site/admin/\">админка</a> — до выхода её можно поправить или снять.");
+        . "<a href=\"" . admin_url() . "/preview/" . $e($a['slug']) . "\">Предпросмотр</a> · <a href=\"" . admin_url() . "/\">админка</a> — до выхода её можно поправить или снять.");
 }
 
 // ---------------------------------------------------------------- пинки и автопилот

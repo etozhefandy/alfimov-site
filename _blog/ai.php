@@ -17,7 +17,18 @@ const IMAGE_QUALITY = 'medium';
 
 class AiError extends RuntimeException {}
 
-function settings(): array { return read_json(DATA_DIR . '/settings.json') ?? []; }
+function settings(): array
+{
+    $s = read_json(DATA_DIR . '/settings.json') ?? [];
+    // сайт без своих ключей ИИ (SITE_KEYS_FROM — папка данных другого сайта подписки, например alfimov-data)
+    // берёт их оттуда: «безголовому» блогу заказчика не нужно отдельно вводить ключи Claude и OpenAI
+    $from = defined('SITE_KEYS_FROM') ? (string) SITE_KEYS_FROM : '';
+    if ($from !== '' && preg_match('/^[a-z0-9._-]+$/', $from) && (empty($s['anthropic_key']) || empty($s['openai_key']))) {
+        $d = read_json(dirname(DATA_DIR) . "/$from/settings.json") ?? [];
+        foreach (['anthropic_key', 'openai_key'] as $k) if (empty($s[$k]) && !empty($d[$k])) $s[$k] = $d[$k];
+    }
+    return $s;
+}
 
 function save_settings(array $s): void
 {
@@ -26,7 +37,7 @@ function save_settings(array $s): void
 }
 
 /** Разделы сайта, на которые ведут статьи: товары каталога (slug, name, short, price). */
-function services(): array { return parts()['services']; }
+function services(): array { return function_exists('site_services') ? site_services() : parts()['services']; }
 
 /**
  * Тексты ниши (кто пишет, для кого, правила цен, стиль картинок, затравки поиска, вопросы ИИ) — у каждого сайта свои:
