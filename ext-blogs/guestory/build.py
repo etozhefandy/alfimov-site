@@ -87,6 +87,7 @@ def blog_parts():
     return {
         "site_url": SITE_URL,
         "tick_url": f"{HUB_URL}/t/guestory.kz",   # пинки очереди — через пульт (своего домена нет)
+        "ext_api": "https://guestory.kz/api", "ext_key_header": "X-Guestory-Draft-Key",   # для «Проверить связь» в пульте
         "blog_path": "/ru/blog/",
         "shell": SHELL,
         "lead_form": "", "offer_form": "",
