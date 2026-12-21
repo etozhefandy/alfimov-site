@@ -23,9 +23,11 @@ function settings(): array
     // сайт без своих ключей ИИ (SITE_KEYS_FROM — папка данных другого сайта подписки, например alfimov-data)
     // берёт их оттуда: «безголовому» блогу заказчика не нужно отдельно вводить ключи Claude и OpenAI
     $from = defined('SITE_KEYS_FROM') ? (string) SITE_KEYS_FROM : '';
-    if ($from !== '' && preg_match('/^[a-z0-9._-]+$/', $from) && (empty($s['anthropic_key']) || empty($s['openai_key']))) {
+    // и служебный аккаунт Search Console (тот же «робот» — достаточно добавить его адрес пользователем в Search Console сайта)
+    $keys = ['anthropic_key', 'openai_key', 'gsc_key'];
+    if ($from !== '' && preg_match('/^[a-z0-9._-]+$/', $from) && array_filter($keys, fn($k) => empty($s[$k]))) {
         $d = read_json(dirname(DATA_DIR) . "/$from/settings.json") ?? [];
-        foreach (['anthropic_key', 'openai_key'] as $k) if (empty($s[$k]) && !empty($d[$k])) $s[$k] = $d[$k];
+        foreach ($keys as $k) if (empty($s[$k]) && !empty($d[$k])) $s[$k] = $d[$k];
     }
     return $s;
 }
