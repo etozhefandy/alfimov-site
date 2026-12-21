@@ -13,7 +13,8 @@ const CLAUDE_MODELS = [
 ];
 const IMAGE_MODEL = 'gpt-image-2';
 const IMAGE_FALLBACK = 'gpt-image-1.5';  // gpt-image-1 и dall-e-3 OpenAI выводит из работы
-const IMAGE_QUALITY = 'medium';
+// качество картинок: medium по умолчанию; сайт может попросить high (SITE_IMAGE_QUALITY) — дороже, но заметно чище детали
+define('IMAGE_QUALITY', defined('SITE_IMAGE_QUALITY') && in_array(SITE_IMAGE_QUALITY, ['medium', 'high'], true) ? SITE_IMAGE_QUALITY : 'medium');
 
 class AiError extends RuntimeException {}
 
@@ -586,7 +587,7 @@ function generate_image(string $kind, string $title, string $lead, string $idea,
     }
     if ($post) return ['bin' => '', 'prompt' => $prompt] + $meta;  // тесты: без похода в OpenAI
     $payload = ['model' => IMAGE_MODEL, 'prompt' => $prompt, 'size' => '1536x1024', 'n' => 1,
-        'output_format' => 'webp', 'output_compression' => 82, 'quality' => IMAGE_QUALITY];
+        'output_format' => 'webp', 'output_compression' => IMAGE_QUALITY === 'high' ? 92 : 82, 'quality' => IMAGE_QUALITY];
     try {
         $bin = openai_image($payload, $key);
     } catch (AiError $first) {
