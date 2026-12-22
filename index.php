@@ -27,10 +27,11 @@ header('Referrer-Policy: same-origin');
 
 // Служебные адреса «безголовых» блогов (движок без своего домена, SITE_HEADLESS — hub/extblog.php): /t/<host>/api/<имя>.php.
 // Только известные файлы движка (очередь, обложки, SEO, публикация) — секрет проверяет сам файл (без него 404), входа в пульт нет.
+// offer и read — публичные: окно с формой на сайте заказчика спрашивает текст окна и шлёт счётчик дочитывания (без личных данных).
 if (($_GET['p'] ?? '') === 'tick') {
     $site = pult_sites()[(string) ($_GET['site'] ?? '')] ?? null;
     $e = (string) ($_GET['e'] ?? '');
-    if (!$site || empty($site['headless']) || !in_array($e, ['queue-tick', 'cover-tick', 'seo-tick', 'ext-tick'], true)
+    if (!$site || empty($site['headless']) || !in_array($e, ['queue-tick', 'cover-tick', 'seo-tick', 'ext-tick', 'offer', 'read'], true)
         || !is_file($site['root'] . "/api/$e.php")) { http_response_code(404); exit; }
     require $site['root'] . "/api/$e.php";
     exit;

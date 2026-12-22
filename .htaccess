@@ -17,7 +17,7 @@ DirectoryIndex index.php
   RewriteCond %{REQUEST_URI} !^/$
   RewriteRule ^ - [R=404,L]
   # служебные пинки безголовых блогов (hub/extblog.php): секрет проверяет сам файл движка
-  RewriteRule ^t/([a-z0-9.-]+)/api/(queue-tick|cover-tick|seo-tick|ext-tick)\.php$ index.php?site=$1&p=tick&e=$2 [L,QSA]
+  RewriteRule ^t/([a-z0-9.-]+)/api/(queue-tick|cover-tick|seo-tick|ext-tick|offer|read)\.php$ index.php?site=$1&p=tick&e=$2 [L,QSA]
   RewriteRule ^s/([a-z0-9.-]+)/blog/media/([a-z0-9][a-z0-9._-]*\.(webp|png|jpe?g))$ index.php?site=$1&p=media&f=$2 [L,QSA]
   RewriteRule ^s/([a-z0-9.-]+)/admin$ /s/$1/admin/ [L,R=301]
   RewriteRule ^s/([a-z0-9.-]+)/admin/$ index.php?site=$1&p=admin [L,QSA]
