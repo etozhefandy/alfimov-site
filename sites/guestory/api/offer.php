@@ -8,6 +8,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/_blog/lib.php';
 header('X-Robots-Tag: noindex');
 header('Content-Type: application/json; charset=utf-8');
+ini_set('serialize_precision', '-1');   // 0.35, а не 0.34999999999999998
 
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $own = parts()['site_url'] ?? (defined('SITE_URL') ? SITE_URL : '');
