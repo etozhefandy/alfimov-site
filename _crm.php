@@ -110,7 +110,8 @@ function crm_label(string $l): string { return trim(preg_replace('/^[^\p{L}\p{N}
 /** Заявка словами — для примечания в CRM. */
 function crm_note(array $lead): string
 {
-    $l = ["Заявка с рекламной страницы: {$lead['page_title']}"];
+    // с рекламной страницы (/lp/) — по умолчанию; заявки с сайта (свои сайты движка, внешние сайты заказчиков) передают note_head
+    $l = [($lead['note_head'] ?? 'Заявка с рекламной страницы') . ": {$lead['page_title']}"];
     foreach ($lead['answers'] as [$label, $value]) $l[] = crm_label($label) . ": $value";
     foreach (['city' => 'Город', 'comment' => 'Комментарий'] as $k => $label) if (($lead[$k] ?? '') !== '') $l[] = "$label: {$lead[$k]}";
     $geoLine = function_exists('lead_geo_line') ? lead_geo_line(['country' => $lead['geo_country'] ?? '', 'city' => $lead['geo_city'] ?? '']) : '';
