@@ -91,6 +91,15 @@ gs_catalog($http);
 check(count($calls) === $n && services() === $cat['services'], 'кэш на сутки; автор статей получает этот список (services)');
 check(str_contains(writer_system_prompt(), '/ru/product/polotence-70-140/') && str_contains(writer_system_prompt(), 'ТАБЛИЦЫ НЕ ИСПОЛЬЗУЙ'), 'в задании автору — товары guestory и запрет таблиц');
 
+echo "окно с формой по теме статьи\n";
+$o = site_article_offer(['body_md' => "Про [текстиль](/ru/catalog/tovary/tekstil/) и [бельё](/ru/catalog/tovary/tekstil/postelnoe-belyo/), ещё раз [бельё](https://guestory.kz/ru/catalog/tovary/tekstil/postelnoe-belyo/)."]);
+check($o['product'] === 'Постельное бельё' && $o['title'] === 'Подберём постельное бельё для вашего отеля', 'тема окна — раздел каталога, на который статья ссылается чаще');
+$o = site_article_offer(['body_md' => "[текстиль](/ru/catalog/tovary/tekstil/) и [бельё](/ru/catalog/tovary/tekstil/postelnoe-belyo/)"]);
+check($o['product'] === 'Постельное бельё', 'поровну ссылок — берём более узкий раздел');
+$o = site_article_offer(['body_md' => "Без ссылок на каталог, только [товар](/ru/product/seyf/)."]);
+check($o['product'] === '' && str_contains($o['title'], 'Оснащаете отель'), 'ссылок на каталог нет — общее предложение');
+check(offer_for(['body_md' => '', 'title' => 'x', 'category' => ''])['button'] === 'Получить подборку и цены', 'движок берёт текст окна у guestory (offer_for)');
+
 echo "ссылки и формат редактора сайта\n";
 check(gs_href('/ru/product/seyf/', 'ru') === '/ru/product/seyf', 'свои ссылки — без «/» в конце');
 check(gs_href('/ru/catalog/tovary/tekstil/', 'kk') === '/kk/catalog/tovary/tekstil', 'в переводе — ссылка на страницу того же языка');

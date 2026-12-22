@@ -125,6 +125,32 @@ function gs_catalog(?callable $http = null, ?int $now = null): array
 
 function site_services(): array { return gs_catalog()['services']; }
 
+/**
+ * Окно с формой посреди статьи (движок: _blog/offer.php, на сайт отдаёт api/offer.php — окно рисует сам guestory.kz).
+ * Тема окна — раздел каталога, на который статья ссылается чаще всего (при равенстве — более узкий раздел):
+ * статья про постельное бельё → «Подберём постельное бельё для вашего отеля». Ссылок на каталог нет — общее предложение.
+ */
+function site_article_offer(array $a): ?array
+{
+    $names = [];
+    foreach (site_services() as $s) {
+        if (str_starts_with((string) $s['slug'], 'ru/catalog/')) $names[$s['slug']] = preg_replace('/ — раздел каталога$/u', '', (string) $s['name']);
+    }
+    $score = [];
+    if (preg_match_all('~\]\((?:https://guestory\.kz)?/?(ru/catalog/[a-z0-9/-]+?)/?[)#?]~', (string) ($a['body_md'] ?? ''), $m)) {
+        foreach ($m[1] as $p) if (isset($names[$p])) $score[$p] = ($score[$p] ?? 0) + 1;
+    }
+    uksort($score, fn($x, $y) => [$score[$y], substr_count($y, '/')] <=> [$score[$x], substr_count($x, '/')]);
+    $name = $score ? $names[array_key_first($score)] : '';
+    $lead = 'Оставьте телефон — менеджер Guestory подберёт варианты под ваш номерной фонд и пришлёт цены. Бесплатно и без обязательств.';
+    if ($name !== '') {
+        return ['title' => 'Подберём ' . mb_strtolower($name) . ' для вашего отеля', 'lead' => $lead,
+            'button' => 'Получить подборку и цены', 'product' => $name];
+    }
+    return ['title' => 'Оснащаете отель? Подберём всё под ваш номерной фонд', 'lead' => $lead,
+        'button' => 'Получить подборку и цены', 'product' => ''];
+}
+
 // ---------------------------------------------------------------- markdown → редактор сайта (TipTap)
 
 /** Ссылка в статье → адрес для сайта: свои страницы — относительный путь без «/» в конце (Next.js), на языке статьи. */
