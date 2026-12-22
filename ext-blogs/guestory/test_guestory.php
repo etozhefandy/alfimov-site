@@ -56,7 +56,8 @@ check(seo_plan(false) === [], 'между полными проверками �
 echo "каталог guestory.kz для ссылок в статьях\n";
 $api = [
     '/catalog/categories' => [['name' => 'Товары', 'slug' => 'tovary', 'description' => null, 'children' => [
-        ['name' => 'Текстиль', 'slug' => 'tekstil', 'children' => [['name' => 'Постельное бельё', 'slug' => 'postelnoe-belyo', 'children' => []]]]]]],
+        ['name' => 'Текстиль', 'slug' => 'tekstil', 'children' => [['name' => 'Постельное бельё', 'slug' => 'postelnoe-belyo', 'children' => []],
+            ['name' => 'Матрасы', 'slug' => 'matrasy', 'children' => []]]]]]],
     '/catalog/products?pageSize=500' => [
         ['name' => 'Полотенце 70×140', 'slug' => 'polotence-70-140', 'shortDescription' => 'Махра 500 г/м²', 'price' => 4200.0, 'isPriceOnRequest' => false, 'categoryName' => 'Полотенца'],
         ['name' => 'Сейф', 'slug' => 'seyf', 'shortDescription' => '', 'price' => null, 'isPriceOnRequest' => true, 'categoryName' => 'Техника']],
@@ -83,9 +84,9 @@ $http = function ($method, $url, $headers, $body) use (&$calls, &$posted, &$uplo
 };
 $cat = gs_catalog($http);
 $slugs = array_column($cat['services'], 'slug');
-check($slugs === ['ru/catalog/tovary', 'ru/catalog/tovary/tekstil', 'ru/catalog/tovary/tekstil/postelnoe-belyo', 'ru/product/polotence-70-140', 'ru/product/seyf', 'ru/blog/hotel-linen-stock-calculation'],
+check($slugs === ['ru/catalog/tovary', 'ru/catalog/tovary/tekstil', 'ru/catalog/tovary/tekstil/postelnoe-belyo', 'ru/catalog/tovary/tekstil/matrasy', 'ru/product/polotence-70-140', 'ru/product/seyf', 'ru/blog/hotel-linen-stock-calculation'],
     'разделы каталога (с вложенными адресами), товары и их статьи');
-check(str_contains($cat['services'][3]['short'], 'от 4 200 ₸') && str_contains($cat['services'][4]['short'], 'цена по запросу'), 'у товаров — цена с сайта или «по запросу»');
+check(str_contains($cat['services'][4]['short'], 'от 4 200 ₸') && str_contains($cat['services'][5]['short'], 'цена по запросу'), 'у товаров — цена с сайта или «по запросу»');
 $n = count($calls);
 gs_catalog($http);
 check(count($calls) === $n && services() === $cat['services'], 'кэш на сутки; автор статей получает этот список (services)');
@@ -96,6 +97,8 @@ $o = site_article_offer(['body_md' => "Про [текстиль](/ru/catalog/tov
 check($o['product'] === 'Постельное бельё' && $o['title'] === 'Подберём постельное бельё для вашего отеля', 'тема окна — раздел каталога, на который статья ссылается чаще');
 $o = site_article_offer(['body_md' => "[текстиль](/ru/catalog/tovary/tekstil/) и [бельё](/ru/catalog/tovary/tekstil/postelnoe-belyo/)"]);
 check($o['product'] === 'Постельное бельё', 'поровну ссылок — берём более узкий раздел');
+$o = site_article_offer(['title' => 'Постельное бельё для гостиниц: как выбрать', 'body_md' => "[матрасы](/ru/catalog/tovary/tekstil/matrasy/) и [бельё](/ru/catalog/tovary/tekstil/postelnoe-belyo/), снова [матрасы](/ru/catalog/tovary/tekstil/matrasy/)"]);
+check($o['product'] === 'Постельное бельё', 'раздел из заголовка статьи важнее, чем чаще упомянутый');
 $o = site_article_offer(['body_md' => "Без ссылок на каталог, только [товар](/ru/product/seyf/)."]);
 check($o['product'] === '' && str_contains($o['title'], 'Оснащаете отель'), 'ссылок на каталог нет — общее предложение');
 check(offer_for(['body_md' => '', 'title' => 'x', 'category' => ''])['button'] === 'Получить подборку и цены', 'движок берёт текст окна у guestory (offer_for)');

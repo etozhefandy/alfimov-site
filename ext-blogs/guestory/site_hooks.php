@@ -127,8 +127,9 @@ function site_services(): array { return gs_catalog()['services']; }
 
 /**
  * Окно с формой посреди статьи (движок: _blog/offer.php, на сайт отдаёт api/offer.php — окно рисует сам guestory.kz).
- * Тема окна — раздел каталога, на который статья ссылается чаще всего (при равенстве — более узкий раздел):
- * статья про постельное бельё → «Подберём постельное бельё для вашего отеля». Ссылок на каталог нет — общее предложение.
+ * Тема окна — раздел каталога из ссылок статьи: сначала тот, чьё название есть в заголовке статьи, потом — на который
+ * ссылаются чаще, потом более узкий, потом тот, что раньше в тексте. Статья про постельное бельё → «Подберём постельное
+ * бельё для вашего отеля», даже если в ней есть ссылки на матрасы и подушки. Ссылок на каталог нет — общее предложение.
  */
 function site_article_offer(array $a): ?array
 {
@@ -136,12 +137,21 @@ function site_article_offer(array $a): ?array
     foreach (site_services() as $s) {
         if (str_starts_with((string) $s['slug'], 'ru/catalog/')) $names[$s['slug']] = preg_replace('/ — раздел каталога$/u', '', (string) $s['name']);
     }
-    $score = [];
+    $title = mb_strtolower((string) ($a['title'] ?? ''));
+    $inTitle = function (string $name) use ($title): int {   // первое слово названия (его основа) есть в заголовке статьи
+        $w = preg_split('/[^\p{L}]+/u', mb_strtolower($name), -1, PREG_SPLIT_NO_EMPTY)[0] ?? '';
+        return mb_strlen($w) >= 4 && str_contains($title, mb_substr($w, 0, max(4, mb_strlen($w) - 2))) ? 1 : 0;
+    };
+    $key = [];
     if (preg_match_all('~\]\((?:https://guestory\.kz)?/?(ru/catalog/[a-z0-9/-]+?)/?[)#?]~', (string) ($a['body_md'] ?? ''), $m)) {
-        foreach ($m[1] as $p) if (isset($names[$p])) $score[$p] = ($score[$p] ?? 0) + 1;
+        foreach ($m[1] as $i => $p) {
+            if (!isset($names[$p])) continue;
+            $key[$p] ??= [$inTitle($names[$p]), 0, substr_count($p, '/'), -$i];
+            $key[$p][1]++;
+        }
     }
-    uksort($score, fn($x, $y) => [$score[$y], substr_count($y, '/')] <=> [$score[$x], substr_count($x, '/')]);
-    $name = $score ? $names[array_key_first($score)] : '';
+    uasort($key, fn($x, $y) => $y <=> $x);
+    $name = $key ? $names[array_key_first($key)] : '';
     $lead = 'Оставьте телефон — менеджер Guestory подберёт варианты под ваш номерной фонд и пришлёт цены. Бесплатно и без обязательств.';
     if ($name !== '') {
         return ['title' => 'Подберём ' . mb_strtolower($name) . ' для вашего отеля', 'lead' => $lead,
