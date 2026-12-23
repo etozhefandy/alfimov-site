@@ -824,8 +824,8 @@ def build_privacy():
 
 
 NOT_FOUND_FORM = {
-    "ru": ("Есть вопросы?", "Не нашли, что искали? Оставьте телефон — перезвоним, ответим на вопросы и подскажем, с чего начать рекламу."),
-    "kk": ("Сұрақтарыңыз бар ма?", "Іздегеніңізді таппадыңыз ба? Телефоныңызды қалдырыңыз — қайта қоңырау шалып, сұрақтарға жауап береміз және жарнаманы неден бастау керектігін айтамыз."),
+    "ru": ("Есть вопросы?", "Не нашли, что искали? Оставьте телефон: перезвоним, ответим на вопросы и подскажем, с чего начать рекламу."),
+    "kk": ("Сұрақтарыңыз бар ма?", "Іздегеніңізді таппадыңыз ба? Телефоныңызды қалдырыңыз, қайта қоңырау шалып, сұрақтарға жауап береміз және жарнаманы неден бастау керектігін айтамыз."),
 }
 
 
@@ -846,7 +846,7 @@ def build_404(c):
 <section class="sec"><div class="wrap">{service_rows(c)}</div></section>
 {lead_form(c, '404', title, lead)}
 """
-    return page(c, path=path, title="404 — ALFIMOV.KZ", desc=ui["not_found_text"], body=body, schema=[], alt_path=None, noindex=True)
+    return page(c, path=path, title="404 | ALFIMOV.KZ", desc=ui["not_found_text"], body=body, schema=[], alt_path=None, noindex=True)
 
 
 # ---------------------------------------------------------------- blog
@@ -865,7 +865,7 @@ BLOG_UI = {
     "related": "Читайте также",
     "all": "Все статьи",
     "cta_title": "Нужна помощь с продвижением?",
-    "cta_lead": "Расскажите о задаче — разберём ваш случай и предложим план на месяц.",
+    "cta_lead": "Расскажите о задаче: разберём ваш случай и предложим план на месяц.",
 }
 MONTHS = ("января", "февраля", "марта", "апреля", "мая", "июня", "июля",
           "августа", "сентября", "октября", "ноября", "декабря")
@@ -994,7 +994,7 @@ function site_article_offer(array $a): ?array
     $slug = blog_service_for($a);
     [$title, $lead, $button] = BLOG_OFFERS[$slug] ?? BLOG_OFFERS[BLOG_POPUP_DEFAULT];
     $name = BLOG_POPUP_SERVICES[$slug]['name'] ?? '';
-    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $name));
+    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s», хочу консультацию по теме «%s».', $a['title'], $name));
     return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => $name, 'wa' => $wa];
 }}
 """
@@ -1049,7 +1049,7 @@ def llms_txt():
     svc = "\n".join(f"- [{s['name']}]({SITE_URL}{url(c, s['slug'])}): {s['short']} Цена: {price_text(c, s['slug'])}."
                     for s in c.SERVICES)
     return (
-        f"# ALFIMOV.KZ — маркетинговое агентство в Казахстане\n\n"
+        f"# ALFIMOV.KZ: маркетинговое агентство в Казахстане\n\n"
         f"> {c.HOME['hero_lead']} {c.HOME['hero_price']} Работаем со всем Казахстаном удалённо (Алматы, Астана, Шымкент и другие города). "
         f"Клиенты: {', '.join(c.CLIENTS)}.\n\n"
         f"Контакты: телефон и WhatsApp {PHONE_DISPLAY}, Telegram @{TELEGRAMS[0]}, Instagram @{INSTAGRAM}, "
