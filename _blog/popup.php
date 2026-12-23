@@ -61,6 +61,6 @@ function site_article_offer(array $a): ?array
     $slug = blog_service_for($a);
     [$title, $lead, $button] = BLOG_OFFERS[$slug] ?? BLOG_OFFERS[BLOG_POPUP_DEFAULT];
     $name = BLOG_POPUP_SERVICES[$slug]['name'] ?? '';
-    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s» — хочу консультацию по теме «%s».', $a['title'], $name));
+    $wa = BLOG_POPUP_WA . '?text=' . rawurlencode(sprintf('Здравствуйте! Прочитал(а) статью «%s», хочу консультацию по теме «%s».', $a['title'], $name));
     return ['title' => $title, 'lead' => $lead, 'button' => $button, 'product' => $name, 'wa' => $wa];
 }
