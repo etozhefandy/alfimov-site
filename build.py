@@ -457,14 +457,11 @@ def flow(steps, loop_text=None):
 
 def service_rows(c, exclude=None):
     rows = []
-    n = 0
     for s in c.SERVICES:
         if s["slug"] == exclude:
             continue
-        n += 1
         rows.append(
-            f'<a class="row-link" href="{url(c, s["slug"])}"><span class="row-n">{n:02d}</span>'
-            f'<span class="row-t">{e(s["name"])}</span><span class="row-d">{e(s["short"])}</span>'
+            f'<a class="row-link" href="{url(c, s["slug"])}"><span class="row-t">{e(s["name"])}</span><span class="row-d">{e(s["short"])}</span>'
             f'{icon("arrow", "ic row-arrow")}</a>'
         )
     return f'<div class="rows rv">{"".join(rows)}</div>'
@@ -676,8 +673,8 @@ def build_service(c, s):
     alt = url(other_lang(c), s["slug"])
     intro = "".join(f"<p>{e(p)}</p>" for p in s["intro"])
     includes = "".join(
-        f'<li class="rv"><span class="inc-n">{i:02d}</span><div><h3>{e(t)}</h3><p>{e(d)}</p></div></li>'
-        for i, (t, d) in enumerate(s["includes"], 1)
+        f'<li class="rv"><h3>{e(t)}</h3><p>{e(d)}</p></li>'
+        for t, d in s["includes"]
     )
     for_whom = "".join(f"<li>{e(x)}</li>" for x in s["for_whom"])
     body = f"""
@@ -702,26 +699,26 @@ def build_service(c, s):
 </section>
 <section class="sec sec-soft">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow('02', s['name'])}<h2>{e(ui['includes_title'])}</h2></div>
+    <div class="sec-head rv"><h2>{e(ui['includes_title'])}</h2></div>
     <ul class="incl">{includes}</ul>
   </div>
 </section>
 <section class="sec">
   <div class="wrap split">
-    <div class="split-head rv">{eyebrow('03', s['name'])}<h2>{e(ui['for_whom_title'])}</h2></div>
+    <div class="split-head rv"><h2>{e(ui['for_whom_title'])}</h2></div>
     <ul class="dash rv">{for_whom}</ul>
   </div>
 </section>
 <section class="sec sec-soft">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow('04', s['name'])}<h2>{e(ui['steps_title'])}</h2></div>
+    <div class="sec-head rv"><h2>{e(ui['steps_title'])}</h2></div>
     {flow(s['steps'])}
   </div>
 </section>
 <section class="sec sec-tight-b">
   <div class="wrap">
     <div class="price-box rv">
-      <div class="price"><span>{e(ui['price_label'])}</span><b>{e(price_text(c, s['slug']))}</b><small>{e(ui['price_note'])}</small></div>
+      <div class="price"><span>{e(ui['price_label'])}</span><b>{e(price_text(c, s['slug']))}</b><small>{e(s.get('price_note', ui['price_note']))}</small></div>
       <a class="btn btn-lg" href="#lead-form">{e(ui['cta'])} {icon('arrow', 'ic ic-sm')}</a>
     </div>
   </div>
@@ -730,7 +727,7 @@ def build_service(c, s):
 {lead_form(c, s['slug'])}
 <section class="sec">
   <div class="wrap">
-    <div class="sec-head rv">{eyebrow('06', s['name'])}<h2>{e(ui['other_services'])}</h2></div>
+    <div class="sec-head rv"><h2>{e(ui['other_services'])}</h2></div>
     {service_rows(c, exclude=s['slug'])}
   </div>
 </section>
