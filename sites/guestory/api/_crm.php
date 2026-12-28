@@ -102,6 +102,30 @@ function crm_http_error(int $code, ?array $body, string $err): string
     return "CRM ответила ошибкой $code" . ($msg ? ': ' . mb_substr(is_string($msg) ? $msg : json_encode($msg, JSON_UNESCAPED_UNICODE), 0, 200) : '');
 }
 
+// ---------------------------------------------------------------- метки рекламы
+
+const LEAD_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+/** Метки рекламы из полей формы: utm_* (до 100 знаков) и fbclid. Код клика — только целиком: обрезанный Meta не узнает,
+ * поэтому слишком длинный или с посторонними знаками не берём вовсе. */
+function lead_utm(array $post): array
+{
+    $get = fn($k) => is_scalar($post[$k] ?? null) ? trim((string) $post[$k]) : '';
+    $utm = [];
+    foreach (LEAD_UTM as $k) if (($v = mb_substr($get($k), 0, 100)) !== '') $utm[$k] = $v;
+    if (preg_match('/^[\w-]{1,500}$/', $get('fbclid'))) $utm['fbclid'] = $get('fbclid');
+    return $utm;
+}
+
+/** Человек пришёл с рекламы? Да, если канал платный (utm_medium=paid, cpc…) или рекламная площадка вместе с кампанией.
+ * Один fbclid — не признак: Meta добавляет его и к обычным ссылкам (шапка профиля, пост). */
+function lead_is_ad(array $utm): bool
+{
+    if (preg_match('/^(paid|cpc|cpm|ppc|ads?)([_-]|$)|[_-](paid|cpc|cpm|ads?)$/i', $utm['utm_medium'] ?? '')) return true;
+    if (($utm['utm_medium'] ?? '') !== '') return false;   // канал назван и он не платный: email, organic, social…
+    return ($utm['utm_campaign'] ?? '') !== '' && preg_match('/^(facebook|fb|instagram|ig|meta|google|yandex|tiktok)([_-]|$)/i', $utm['utm_source'] ?? '') === 1;
+}
+
 // ---------------------------------------------------------------- текст заявки
 
 /** Название вопроса без значка в начале («📦 Нужно» → «Нужно») — для CRM. */
@@ -181,7 +205,8 @@ function crm_amo_push(array $c, array $lead, bool $test = false): array
     if (!empty($c['user_id'])) $deal['responsible_user_id'] = (int) $c['user_id'];
     $fields = [];
     $ids = $lead['utm'] ? crm_amo_utm_fields($c) : [];
-    foreach ($lead['utm'] as $k => $v) if (isset($ids[$k])) $fields[] = ['field_id' => $ids[$k], 'values' => [['value' => $v]]];
+    // текстовое поле Kommo — до 256 знаков: длинный fbclid в поле не кладём (иначе CRM отклонит всю сделку), он остаётся в примечании
+    foreach ($lead['utm'] as $k => $v) if (isset($ids[$k]) && mb_strlen((string) $v) <= 255) $fields[] = ['field_id' => $ids[$k], 'values' => [['value' => $v]]];
     if ($fields) $deal['custom_fields_values'] = $fields;
 
     [$code, $b, $err] = crm_amo($c, 'POST', '/leads/complex', [$deal]);

@@ -638,7 +638,7 @@ function pult_dashboard(string $msg = ''): void
     }
     $ext = '<h2>Внешние сайты (свои формы заявок)</h2>'
         . '<p class="muted">Для сайтов не на нашем движке (своя CMS/код, например Next.js) — их форма отправляет POST на адрес приёма ниже '
-        . '(поля: name, phone, message, необязательно product и page_title; антиспам — скрытое поле website и поле ts с временем в мс, как у остальных форм). '
+        . '(поля: name, phone, message, необязательно product, page_title и метки рекламы utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbclid; антиспам — скрытое поле website и поле ts с временем в мс, как у остальных форм). '
         . 'CORS разрешён только для адреса сайта.</p>'
         . ($extCards !== '' ? '<div class="grid">' . $extCards . '</div>' : '<p class="muted">Внешних сайтов пока нет.</p>')
         . '<form class="inline" method="post"><input type="hidden" name="do" value="ext_add">'

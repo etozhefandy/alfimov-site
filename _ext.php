@@ -138,12 +138,14 @@ function ext_lead_data(string $slug, array $post, array $phone, array $geo = ['c
     $cut = fn($k, $n) => mb_substr(trim((string) ($post[$k] ?? '')), 0, $n);
     $c = ext_clients()[$slug] ?? ['name' => $slug];
     $product = $cut('product', 150);
+    $utm = lead_utm($post);
     $title = $cut('page_title', 150) ?: ($cut('page', 150) ?: 'Заявка с сайта');
     return ['client' => $slug, 'client_name' => (string) $c['name'], 'page' => $cut('page', 150) ?: 'form',
         'page_title' => $title, 'name' => $cut('name', 80), 'phone' => $phone[1], 'phone_pretty' => $phone[0],
         'answers' => $product !== '' ? [['Товар', $product]] : [], 'city' => $cut('city', 60), 'comment' => $cut('message', 1000),
-        'utm' => [], 'geo_country' => (string) ($geo['country'] ?? ''), 'geo_city' => (string) ($geo['city'] ?? ''),
-        'source' => 'ext', 'channel' => 'SEO'];   // заявка с сайта заказчика — канал SEO (тег сделки и «Источник» в примечании)
+        'utm' => $utm, 'geo_country' => (string) ($geo['country'] ?? ''), 'geo_city' => (string) ($geo['city'] ?? ''),
+        // канал — тег сделки и «Источник» в примечании: по меткам рекламы — «Реклама», остальные заявки с сайта заказчика — SEO
+        'source' => 'ext', 'channel' => lead_is_ad($utm) ? 'Реклама' : 'SEO'];
 }
 
 function ext_lead_text(array $d): string
@@ -158,6 +160,8 @@ function ext_lead_text(array $d): string
     $geo = ['country' => $d['geo_country'], 'city' => $d['geo_city']];
     if (function_exists('lead_geo_line') && lead_geo_line($geo) !== '') $lines[] = '🌍 По IP: ' . $esc(lead_geo_line($geo));
     $lines[] = "\n📄 Страница: " . $esc($d['page_title']);
+    $ad = array_intersect_key($d['utm'], array_flip(LEAD_UTM));
+    if ($ad) $lines[] = '📣 ' . $esc(implode(' / ', $ad));
     return implode("\n", $lines);
 }
 
