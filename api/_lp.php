@@ -55,10 +55,13 @@ function lp_lead_data(string $client, string $page, array $post, array $phone, a
         if ($a !== '') $answers[] = [$label, $a];
     }
     $utm = [];
-    foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'] as $k) {
+    foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $k) {
         $v = $cut($k, 100);
         if ($v !== '') $utm[$k] = $v;
     }
+    // код клика Meta — только целиком: обрезанный Meta не узнает (бывает длиннее 100 знаков)
+    $click = trim((string) ($post['fbclid'] ?? ''));
+    if (preg_match('/^[\w-]{1,500}$/', $click)) $utm['fbclid'] = $click;
     return ['client' => $client, 'client_name' => (string) $c['name'], 'page' => $page, 'page_title' => (string) $pg['title'],
         'name' => $cut('name', 80), 'phone' => $phone[1], 'phone_pretty' => $phone[0], 'answers' => $answers,
         'city' => $cut('city', 60), 'comment' => $cut('comment', 500), 'utm' => $utm,
