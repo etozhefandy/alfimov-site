@@ -12,7 +12,7 @@ function pult_libs(): void
     $done = true;
     pult_env();
     $lib = fn(string $f) => is_file(__DIR__ . "/$f") ? __DIR__ . "/$f" : dirname(__DIR__) . "/static/api/$f";
-    foreach (['_crm.php', '_ext.php', '_foreign_leads.php', '_csp.php', '_hub.php', '_capi.php', '_seo_watch.php'] as $f) require_once $lib($f);
+    foreach (['_crm.php', '_ext.php', '_foreign_leads.php', '_csp.php', '_hub.php', '_capi.php', '_seo_watch.php', '_crm_retry.php'] as $f) require_once $lib($f);
     require_once __DIR__ . '/clients.php';
     require_once __DIR__ . '/clarity.php';
     require_once __DIR__ . '/stages.php';
@@ -49,6 +49,7 @@ if (isset($_GET['tick'])) {
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     ignore_user_abort(true);
     @set_time_limit(180);
+    crm_retry_run();          // заявки, которые не приняла CRM (_crm_retry.php)
     pult_ext_kick();          // безголовые блоги (hub/extblog.php): очередь статей и публикация — раз в 30 минут
     if ($_GET['tick'] === 'ext') exit;
     pult_monitor(false);

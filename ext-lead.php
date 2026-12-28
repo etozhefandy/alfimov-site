@@ -14,6 +14,7 @@ require_once is_file(__DIR__ . '/_ext.php') ? __DIR__ . '/_ext.php' : dirname(__
 require_once is_file(__DIR__ . '/_phone.php') ? __DIR__ . '/_phone.php' : dirname(__DIR__) . '/static/api/_phone.php';
 require_once is_file(__DIR__ . '/_geo.php') ? __DIR__ . '/_geo.php' : dirname(__DIR__) . '/static/api/_geo.php';
 require_once is_file(__DIR__ . '/_hub.php') ? __DIR__ . '/_hub.php' : dirname(__DIR__) . '/static/api/_hub.php';
+require_once is_file(__DIR__ . '/_crm_retry.php') ? __DIR__ . '/_crm_retry.php' : dirname(__DIR__) . '/static/api/_crm_retry.php';
 pult_env();   // путь к общей папке бота (tg-config.php, группы) — без него Telegram «без токена» и каждая заявка 502 (так было 18–21.12)
 
 header('Content-Type: application/json; charset=utf-8');
@@ -90,9 +91,12 @@ echo json_encode(['ok' => true]);
 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 else { header('Connection: close'); header('Content-Length: ' . ob_get_length()); @ob_end_flush(); @flush(); }
 
-$r = crm_send(ext_crm_slug($slug), $data + ['note_head' => 'Заявка с сайта']);
-hub_lead_add($data, true, $r);
-if ($status = ext_crm_status_text($slug, $r)) {
+$crmLead = $data + ['note_head' => 'Заявка с сайта'];
+$r = crm_send(ext_crm_slug($slug), $crmLead);
+$row = hub_lead_add($data, true, $r);
+$again = crm_retry_add(ext_crm_slug($slug), $crmLead, $r, $row, $sent, $text);   // CRM не ответила — повторим сами
+if ($status = $again ? crm_retry_status_text(ext_crm_slug($slug)) : ext_crm_status_text($slug, $r)) {
     tg_on_site(ext_tg_site($slug), fn() => tg_edit_lead($sent, $text . "\n\n" . $status));
 }
+if ($again) crm_retry_linger();
 exit;
