@@ -221,7 +221,6 @@ section[id] { scroll-margin-top: 72px; }
   content: ""; position: absolute; left: 0; top: 4px; width: 15px; height: 15px; border-radius: 50%;
   background: var(--bg); border: 1px solid var(--ink);
 }
-.flow-n { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 /* шаги появляются по очереди, а не все разом — --i задаёт build.py (flow()) */
 /* --i/--n классом, не inline style="" (CSP script/style-src без unsafe-inline) */
 .flow-i-0 { --i: 0 } .flow-i-1 { --i: 1 } .flow-i-2 { --i: 2 } .flow-i-3 { --i: 3 } .flow-i-4 { --i: 4 } .flow-i-5 { --i: 5 } .flow-i-6 { --i: 6 } .flow-i-7 { --i: 7 }
@@ -246,7 +245,7 @@ section[id] { scroll-margin-top: 72px; }
   .flow li:first-child::after { background: var(--blue); border-color: var(--blue); }
 }
 @keyframes flow-dot { from { left: 0; } to { left: 100%; } }
-.flow .flow-loop { margin: 48px 0 0; max-width: none; font-family: var(--font-mono); font-size: 15px; color: var(--blue); }
+.flow .flow-loop { margin: 48px 0 0; max-width: none; font-size: 16px; color: var(--ink-2); }
 
 /* analytics: источники → единая картина */
 .merge { display: grid; align-items: center; }
@@ -279,7 +278,7 @@ section[id] { scroll-margin-top: 72px; }
 .sec-dark .eyebrow span { color: #5b94ff; }
 .pipe {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 56px; padding: 20px 24px;
-  border: 1px solid var(--dark-line); border-radius: var(--radius); font-family: var(--font-mono); font-size: 14px; color: #d8dcdf;
+  border: 1px solid var(--dark-line); border-radius: var(--radius); font-size: 16px; color: #d8dcdf;
 }
 .pipe-arrow { color: #5b94ff; }
 .auto { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--dark-line); }
@@ -289,7 +288,6 @@ section[id] { scroll-margin-top: 72px; }
 @media (min-width: 720px) { .auto li { padding: 32px 32px 36px; border-right: 1px solid var(--dark-line); } }
 @media (min-width: 720px) and (max-width: 1019px) { .auto li:nth-child(2n) { border-right: 0; } }
 @media (min-width: 1020px) { .auto li:nth-child(3n) { border-right: 0; } .auto li:nth-child(3n+1) { padding-left: 0; } }
-.auto-n { display: block; font-family: var(--font-mono); font-size: 13px; color: #5b94ff; margin-bottom: 16px; }
 .auto h3 { margin-bottom: 10px; }
 .auto p { color: #a3abb2; font-size: 16px; line-height: 1.55; margin: 0; }
 
@@ -470,8 +468,8 @@ section[id] { scroll-margin-top: 72px; }
 .dark-top .hdr { background: rgba(10, 13, 16, .88); border-bottom-color: #1b2228; }
 .dark-top .hdr .logo { color: #f3f5f7; }
 .dark-top .nav > a, .dark-top .dd > a { color: #a3acb6; }
-.dark-top .nav > a:hover, .dark-top .dd > a:hover { color: #fff; }
-.dark-top .nav > .lang { color: #6f7984; }
+.dark-top .nav > a:hover, .dark-top .dd > a:hover, .dark-top .nav > a.btn { color: #fff; }
+.dark-top .nav > .lang { color: #99a5b1; }
 .dark-top .burger { color: #f3f5f7; }
 .dark-top .dd-menu { background: #12171c; border-color: #232c34; }
 .dark-top .dd-menu a { color: #c3cad1; }
@@ -485,7 +483,7 @@ section[id] { scroll-margin-top: 72px; }
 .hx { background: var(--hx); color: #eef1f4; }
 .hx-grid { display: grid; gap: 40px; padding-top: 48px; padding-bottom: 56px; align-items: end; }
 @media (min-width: 960px) { .hx-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr); gap: 56px; padding-top: 88px; padding-bottom: 88px; } }
-.hx .hero-kicker { color: #6f7984; margin-bottom: 22px; }
+.hx .hero-kicker { color: #99a5b1; margin-bottom: 22px; }
 .hx h1 { max-width: 22ch; }
 /* размер заголовка — от ширины колонки (cqi), чтобы «Приводим …» / «из рекламы и считаем» / «каждую заявку» влезали в 4 строки при любом экране */
 .hx-copy { container-type: inline-size; }
@@ -510,10 +508,10 @@ section[id] { scroll-margin-top: 72px; }
 .form-card { background: #12171c; border: 1px solid #232c34; border-radius: var(--radius-lg); padding: 28px; gap: 14px; }
 .form-card-t { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
 .form-card-l { margin: -6px 0 6px; font-size: 14px; color: #8d97a1; }
-.form-card .fld span { color: #6f7984; }
+.form-card .fld span { color: #99a5b1; }
 .form-card .fld input { color: #fff; border-bottom-color: #2c3740; font-size: 17px; }
 .form-card .btn { justify-self: stretch; }
-.form-card .consent { color: #6f7984; }
+.form-card .consent { color: #99a5b1; }
 .form-card .consent a { color: #a3acb6; }
 
 /* плитки услуг */
@@ -601,9 +599,9 @@ section[id] { scroll-margin-top: 72px; }
 @media (max-width: 719px) { .final > .final-in { width: calc(100% - 24px); } }
 @media (min-width: 720px) { .final-in { padding: 64px; } }
 .final-copy > p { color: #a9b2bc; }
-.final .fld span { color: #6f7984; }
+.final .fld span { color: #99a5b1; }
 .final .fld input, .final .fld textarea { color: #fff; border-bottom-color: #2c3740; }
-.final .consent { color: #6f7984; }
+.final .consent { color: #99a5b1; }
 .final .consent a { color: #a3acb6; }
 .final .clink { color: #eef1f4; }
 .final .clink:hover { color: #7aa8ff; }
@@ -613,21 +611,9 @@ section[id] { scroll-margin-top: 72px; }
 /* ======================================================= живые детали (11.11.2026)
    Всё лёгкое: только CSS-переходы и пара обработчиков в main.js, без библиотек. При «уменьшить движение» в системе — выключено. */
 
-/* первый экран: тонкая сетка, по линии бежит синий отрезок («данные идут»); на ПК сетка чуть следует за мышью */
+/* первый экран: ровный тёмный фон (сетку и бегущие полоски убрали 28.12.2026) */
 .hx { position: relative; overflow: hidden; }
 .hx > .wrap { position: relative; z-index: 1; }
-.hx-bg {
-  position: absolute; inset: -60px; pointer-events: none;
-  background-image: linear-gradient(#151b21 1px, transparent 1px), linear-gradient(90deg, #151b21 1px, transparent 1px);
-  background-size: 64px 64px;
-  -webkit-mask-image: linear-gradient(200deg, #000 10%, transparent 75%); mask-image: linear-gradient(200deg, #000 10%, transparent 75%);
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform .8s var(--ease);
-}
-.hx-bg::before, .hx-bg::after { content: ""; position: absolute; height: 1px; width: 160px; background: #4d8bff; opacity: 0; }
-/* бегут по верхней линии сетки — над текстом, чтобы не выглядеть подчёркиванием заголовка */
-.hx-bg::before { top: 64px; animation: hx-run 9s linear infinite; }
-.hx-bg::after { top: 64px; width: 100px; animation: hx-run 13s linear 4.5s infinite; }
-@keyframes hx-run { 0% { left: -10%; opacity: 0; } 10% { opacity: .9; } 70% { opacity: .9; } 100% { left: 100%; opacity: 0; } }
 /* акцентное слово заголовка подчёркивается, когда заголовок допечатался */
 .hx h1 em { background: linear-gradient(currentColor, currentColor) no-repeat 0 96% / 100% 3px; }
 .js .hx h1.type em { background-size: 0 3px; }
@@ -676,7 +662,7 @@ section[id] { scroll-margin-top: 72px; }
 .sprog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--blue); transform: scaleX(var(--sp, 0)); transform-origin: left; pointer-events: none; }
 
 /* телефон: кнопка заявки внизу экрана, когда формы не видно */
-.mcta { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; justify-content: center; box-shadow: 0 10px 30px -10px rgba(23, 105, 255, .6);
+.mcta { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; justify-content: center; box-shadow: 0 10px 30px -10px rgba(10, 13, 16, .5);
   transform: translateY(calc(100% + 24px)); transition: transform .35s var(--ease); }
 .mcta.on { transform: none; }
 .mcta[hidden] { display: none; }
@@ -691,7 +677,6 @@ section[id] { scroll-margin-top: 72px; }
 .rot .rw.off { opacity: 0; transform: translateY(-.3em); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hx-bg { transform: none; } .hx-bg::before, .hx-bg::after { display: none; }
   .js .hx h1.type em { background-size: 100% 3px; }
   .marq ul { animation: none; } .marq { flex-wrap: wrap; } .marq ul[aria-hidden] { display: none; } .hx-clients ul { flex-wrap: wrap; }
   .bento .tile:hover { transform: none; }

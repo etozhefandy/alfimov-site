@@ -16,11 +16,11 @@ const BLOG_POPUP_RULES = [
     [['исследован', 'анализ рынка', 'аналитика рынка', 'анализ конкурент'], 'marketingovye-issledovaniya'],
 ];
 const BLOG_POPUP_SERVICES = [
-    'kompleksnyj-marketing' => ['name' => 'Комплексный маркетинг', 'short' => 'Маркетинг под ключ: стратегия и все каналы в одной команде.', 'url' => '/kompleksnyj-marketing/'],
+    'kompleksnyj-marketing' => ['name' => 'Комплексный маркетинг', 'short' => 'Реклама, соцсети и SEO у одной команды, с общим планом и бюджетом.', 'url' => '/kompleksnyj-marketing/'],
     'kontekstnaya-reklama' => ['name' => 'Контекстная реклама', 'short' => 'Google Ads и Яндекс Директ: заявки от тех, кто уже ищет ваш продукт.', 'url' => '/kontekstnaya-reklama/'],
-    'marketingovye-issledovaniya' => ['name' => 'Маркетинговые исследования', 'short' => 'Анализ рынка, конкурентов и аудитории перед запуском и ростом.', 'url' => '/marketingovye-issledovaniya/'],
+    'marketingovye-issledovaniya' => ['name' => 'Маркетинговые исследования', 'short' => 'Изучаем спрос, конкурентов и клиентов до того, как вы вложите деньги в рекламу.', 'url' => '/marketingovye-issledovaniya/'],
     'seo-prodvizhenie' => ['name' => 'SEO-продвижение', 'short' => 'Вывод сайта в топ Google и Яндекса по запросам вашего бизнеса.', 'url' => '/seo-prodvizhenie/'],
-    'smm' => ['name' => 'SMM-продвижение', 'short' => 'Ведение Instagram и TikTok: стратегия, контент, рост аудитории.', 'url' => '/smm/'],
+    'smm' => ['name' => 'SMM-продвижение', 'short' => 'Ведём Instagram и TikTok: контент-план, Reels, сторис, тексты и дизайн.', 'url' => '/smm/'],
     'target-facebook-instagram' => ['name' => 'Таргет в Facebook и Instagram', 'short' => 'Реклама в Meta: заявки, продажи и сообщения в директ и WhatsApp.', 'url' => '/target-facebook-instagram/'],
     'target-tiktok' => ['name' => 'Таргет в TikTok', 'short' => 'Реклама в TikTok Ads: охват молодой аудитории, заявки и продажи.', 'url' => '/target-tiktok/'],
 ];

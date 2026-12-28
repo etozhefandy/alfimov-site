@@ -152,15 +152,6 @@
   }
 
   if (!calm && fine) {
-    // Сетка первого экрана слегка следует за мышью.
-    var hx = document.querySelector(".hx"), hxBg = document.querySelector(".hx-bg");
-    if (hx && hxBg) {
-      hx.addEventListener("mousemove", function (ev) {
-        var r = hx.getBoundingClientRect();
-        hxBg.style.setProperty("--px", ((ev.clientX - r.left) / r.width - .5) * -24 + "px");
-        hxBg.style.setProperty("--py", ((ev.clientY - r.top) / r.height - .5) * -24 + "px");
-      });
-    }
     // Плитки услуг чуть наклоняются за курсором.
     document.querySelectorAll(".bento .tile").forEach(function (t) {
       t.addEventListener("mousemove", function (ev) {
