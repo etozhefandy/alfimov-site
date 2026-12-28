@@ -25,25 +25,41 @@ function stages_get(array $c, string $path): array
 
 // ---------------------------------------------------------------- настройки: какой этап что значит
 
-/** → ['good' => 'воронка:этап'|'', 'great' => то же, 'b2c' => id воронки|0] */
+/** → ['good' => 'воронка:этап'|'', 'great' => то же, 'b2c' => 'воронка:этап' | '' (сам, по названиям — stages_b2c)] */
 function stages_quality(string $slug): array
 {
-    return (array) (crm_read('quality')[$slug] ?? []) + ['good' => '', 'great' => '', 'b2c' => 0];
+    $q = (array) (crm_read('quality')[$slug] ?? []) + ['good' => '', 'great' => '', 'b2c' => ''];
+    if (!str_contains((string) $q['b2c'], ':')) $q['b2c'] = '';   // до 28.12.2026 здесь был номер воронки
+    return $q;
+}
+
+/** Название говорит о рознице: B2C (латиницей или кириллицей), «розница», «физ. лица» — и не B2B. */
+function stages_retail_name(string $name): bool
+{
+    return preg_match('/[bвб]2[cс]|розниц|физ[\W_]*лиц/iu', $name) === 1 && preg_match('/[bвб]2[bвб]/iu', $name) !== 1;
+}
+
+/** Этапы B2C: выбранный или, если не выбран, все, у которых сам этап или его воронка названы розничными. → ['воронка:этап' => название] */
+function stages_b2c(array $q, array $lists): array
+{
+    $out = [];
+    foreach ((array) ($lists['pipelines'] ?? []) as $p) foreach ($p['statuses'] as [$sid, $name]) {
+        $k = "{$p['id']}:$sid";
+        if ($q['b2c'] !== '' ? $k === $q['b2c'] : ($k !== $q['good'] && $k !== $q['great'] && !preg_match('/[bвб]2[bвб]/iu', $name)
+            && (stages_retail_name($name) || stages_retail_name($p['name'])))) $out[$k] = $p['name'] . ' → ' . $name;
+    }
+    return $out;
 }
 
 /** Сохранить выбор из формы: только этапы, которые есть в списках CRM. → текст ошибки или ''. */
 function stages_quality_save(string $slug, array $post, array $lists): string
 {
-    $known = $pipes = [];
-    foreach ((array) ($lists['pipelines'] ?? []) as $p) {
-        $pipes[] = (int) $p['id'];
-        foreach ($p['statuses'] as [$sid]) $known[] = "{$p['id']}:$sid";
-    }
-    $q = ['good' => (string) ($post['good'] ?? ''), 'great' => (string) ($post['great'] ?? ''), 'b2c' => (int) ($post['b2c'] ?? 0)];
-    foreach (['good', 'great'] as $k) if ($q[$k] !== '' && !in_array($q[$k], $known, true)) return 'Такого этапа в CRM нет. Нажмите «Обновить из CRM» и выберите заново.';
-    if ($q['b2c'] && !in_array($q['b2c'], $pipes, true)) return 'Такой воронки в CRM нет. Нажмите «Обновить из CRM» и выберите заново.';
+    $known = [];
+    foreach ((array) ($lists['pipelines'] ?? []) as $p) foreach ($p['statuses'] as [$sid]) $known[] = "{$p['id']}:$sid";
+    $q = ['good' => (string) ($post['good'] ?? ''), 'great' => (string) ($post['great'] ?? ''), 'b2c' => (string) ($post['b2c'] ?? '')];
+    foreach (['good', 'great', 'b2c'] as $k) if ($q[$k] !== '' && !in_array($q[$k], $known, true)) return 'Такого этапа в CRM нет. Нажмите «Обновить из CRM» и выберите заново.';
     if ($q['good'] !== '' && $q['good'] === $q['great']) return 'Хорошая и отличная заявка не могут быть одним и тем же этапом.';
-    foreach (['good', 'great'] as $k) if ($q['b2c'] && $q['b2c'] === (int) $q[$k]) return 'Воронка B2C не может быть воронкой хороших или отличных заявок.';
+    if ($q['b2c'] !== '' && in_array($q['b2c'], [$q['good'], $q['great']], true)) return 'Этап B2C не может быть этапом хорошей или отличной заявки.';
     $all = crm_read('quality');
     $all[$slug] = $q;
     crm_write('quality', $all);
@@ -173,13 +189,15 @@ function pult_stages_tick(?int $now = null): void
 
 /** Оценка сделки по её пути. → ['level' => great|good|b2c|work|lost|gone, 'good_at' => время|null, 'great_at' => время|null].
  *  Хорошая — побывала на хорошем этапе или уже в воронке отличных (это «дальше»). Отличная — на отличном этапе или
- *  дальше него в той же воронке. Отказ (143) сам по себе не «дальше». Сделка, которая сейчас в воронке B2C, хорошей не бывает.
+ *  дальше него в той же воронке. Отказ (143) сам по себе не «дальше». B2C — побывала на этапе B2C и после него на хороший не
+ *  вернулась (отказ после B2C — тоже B2C); хорошей такая не считается.
  *  Более поздние этапы воронки хорошего НЕ засчитываем: в воронке-распределителе следом могут стоять этапы B2C. */
 function stages_rate(array $deal, array $q, array $lists): array
 {
     $out = ['level' => 'work', 'good_at' => null, 'great_at' => null];
     if (empty($deal['path'])) return ['level' => !empty($deal['gone']) ? 'gone' : 'work'] + $out;
-    if ($q['b2c'] && $deal['pipeline'] === $q['b2c']) return ['level' => 'b2c'] + $out;
+    $retail = stages_b2c($q, $lists);
+    $b2c = false;
     [$gp, $gs] = $q['good'] !== '' ? array_map('intval', explode(':', $q['good'])) : [0, 0];
     [$xp, $xs] = $q['great'] !== '' ? array_map('intval', explode(':', $q['great'])) : [0, 0];
     $greatSet = [];
@@ -190,11 +208,13 @@ function stages_rate(array $deal, array $q, array $lists): array
     }
     $greatSet = array_merge($greatSet, [$xs, STAGE_WON]);
     foreach ($deal['path'] as [$t, $p, $s]) {
+        if (isset($retail["$p:$s"])) { $b2c = true; continue; }
         $great = $xp && $p === $xp && in_array($s, $greatSet, true);
         $good = $gp && (($p === $gp && $s === $gs) || ($xp && $xp !== $gp && $p === $xp && $s !== STAGE_LOST) || $great);
-        if ($good) $out['good_at'] ??= $t;
+        if ($good) { $out['good_at'] ??= $t; $b2c = false; }
         if ($great) $out['great_at'] ??= $t;
     }
+    if ($b2c) return ['level' => 'b2c', 'good_at' => null, 'great_at' => null];
     if ($out['great_at'] !== null) $out['level'] = 'great';
     elseif ($out['good_at'] !== null) $out['level'] = 'good';
     elseif (!empty($deal['gone'])) $out['level'] = 'gone';
@@ -249,8 +269,8 @@ function pult_client_stages(array $client, string $month): string
     $q = $x['q'];
     $btn = '<button class="btn" name="do" value="stages_refresh">Обновить из CRM</button>';
     $opt = fn($v, $label, $sel) => '<option value="' . pult_h((string) $v) . '"' . ($sel ? ' selected' : '') . '>' . pult_h($label) . '</option>';
-    $stages = function (string $cur) use ($x, $opt): string {
-        $o = $opt('', '— не выбран —', $cur === '');
+    $stages = function (string $cur, string $none = '— не выбран —') use ($x, $opt): string {
+        $o = $opt('', $none, $cur === '');
         $found = $cur === '';
         foreach ((array) ($x['lists']['pipelines'] ?? []) as $p) {
             $o .= '<optgroup label="' . pult_h($p['name']) . '">';
@@ -259,8 +279,7 @@ function pult_client_stages(array $client, string $month): string
         }
         return $o . ($found ? '' : $opt($cur, '⚠️ этап удалён в CRM — выберите заново', true));
     };
-    $pipes = $opt('', '— не выбрана —', !$q['b2c']);
-    foreach ((array) ($x['lists']['pipelines'] ?? []) as $p) $pipes .= $opt($p['id'], $p['name'], $q['b2c'] === (int) $p['id']);
+    $retail = stages_b2c($q, $x['lists']);
 
     $n = array_fill_keys(array_keys(STAGE_LEVELS), 0);
     $known = 0;
@@ -280,7 +299,8 @@ function pult_client_stages(array $client, string $month): string
         . '<p class="muted">Пульт только смотрит этапы сделок, в CRM ничего не меняет. ' . pult_h($when) . '</p>'
         . (empty($x['lists']['pipelines']) ? '' : '<label>Хорошая заявка — дошла до этапа<select name="good">' . $stages($q['good']) . '</select></label>'
             . '<label>Отличная заявка — дошла до этапа<select name="great">' . $stages($q['great']) . '</select></label>'
-            . '<label>Воронка B2C (розница)<select name="b2c">' . $pipes . '</select><span class="hint">Сделки из этой воронки помечаются как некачественные.</span></label>')
+            . '<label>Некачественная заявка (B2C, розница) — попала на этап<select name="b2c">' . $stages($q['b2c'], 'Сам: по словам «B2C», «розница», «физ. лица» в названии') . '</select>'
+            . '<span class="hint">' . ($retail ? 'Сейчас некачественными считаются: ' . pult_h(implode('; ', $retail)) . '.' : 'Этапов B2C по названию не нашлось — выберите этап вручную.') . '</span></label>')
         . '<div class="row">' . (empty($x['lists']['pipelines']) ? '' : '<button class="btn main" name="do" value="stages_save">Сохранить этапы</button>') . $btn . '</div></form>';
 }
 
