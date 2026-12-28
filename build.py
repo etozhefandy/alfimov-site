@@ -445,10 +445,10 @@ def type_words(parts, rot=None):
 def flow(steps, loop_text=None):
     """Схема пути: горизонтальная на десктопе, вертикальная на мобиле."""
     items = "".join(
-        f'<li class="flow-i-{min(i, 15)}"><span class="flow-n">{i + 1:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
+        f'<li class="flow-i-{min(i, 15)}"><h3>{e(t)}</h3><p>{e(d)}</p></li>'
         for i, (t, d) in enumerate(steps)
     )
-    loop = f'<p class="flow-loop">↺ {e(loop_text)}</p>' if loop_text else ""
+    loop = f'<p class="flow-loop">{e(loop_text)}</p>' if loop_text else ""
     n = len(steps)
     if not 1 <= n <= 12:
         raise ValueError(f"flow(): {n} шагов — нет готового класса flow-n-{n} в style.css (сейчас 1..12)")
@@ -585,7 +585,7 @@ def build_home(c):
     )
     pipeline = '<span class="pipe-arrow">→</span>'.join(f"<span>{e(p)}</span>" for p in h["automation_pipeline"])
     auto = "".join(
-        f'<li class="rv"><span class="auto-n">{i:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
+        f'<li class="rv"><h3>{e(t)}</h3><p>{e(d)}</p></li>'
         for i, (t, d) in enumerate(h["automation"], 1)
     )
 
@@ -612,7 +612,6 @@ def build_home(c):
     )
     body = f"""
 <section class="hx">
-  <div class="hx-bg" aria-hidden="true"></div>
   <div class="wrap hx-grid">
     <div class="hx-copy">
       <p class="hero-kicker rv">{e(h['hero_kicker'])}</p>
