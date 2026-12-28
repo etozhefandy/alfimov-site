@@ -17,7 +17,7 @@ find "$TMP" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 # все файлы пульта (кроме локального dev_router.php) + общие библиотеки движка, которые он подключает
 cp engine/hub/*.php engine/hub/.htaccess engine/hub/robots.txt engine/hub/favicon.svg "$TMP"/
 rm -f "$TMP/dev_router.php"
-cp engine/static/api/_crm.php engine/static/api/_csp.php engine/static/api/_hub.php engine/static/api/_capi.php engine/static/api/_net.php engine/static/api/_foreign_leads.php engine/static/api/_ext.php engine/static/api/_tg.php engine/static/api/_phone.php engine/static/api/_geo.php engine/static/api/_seo_watch.php "$TMP"/
+cp engine/static/api/_crm.php engine/static/api/_crm_retry.php engine/static/api/_csp.php engine/static/api/_hub.php engine/static/api/_capi.php engine/static/api/_net.php engine/static/api/_foreign_leads.php engine/static/api/_ext.php engine/static/api/_tg.php engine/static/api/_phone.php engine/static/api/_geo.php engine/static/api/_seo_watch.php "$TMP"/
 # безголовые блоги заказчиков (движок без своего домена, управление — в пульте): guestory.kz → sites/guestory
 python3 ext-blogs/guestory/build.py "$TMP/sites/guestory" >/dev/null
 php ext-blogs/guestory/test_guestory.php "$TMP/sites/guestory" >/dev/null || { php ext-blogs/guestory/test_guestory.php "$TMP/sites/guestory" | grep FAIL; echo "Пульт не выложен: тесты блога guestory"; exit 1; }
