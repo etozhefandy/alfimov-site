@@ -40,6 +40,10 @@ check(str_contains($t3, 'Объект: Медцентр / клиника') && st
 
 $d = lp_lead_data('guestory', 'osnashenie', $post + ['utm_medium' => 'paid', 'fbclid' => 'F1'], ['+7 (701) 234-56-78', '77012345678']);
 check($d['utm'] === ['utm_medium' => 'paid', 'utm_campaign' => 'osn_test', 'utm_content' => 'video1', 'fbclid' => 'F1'], 'для CRM: метки рекламы и fbclid отдельными полями');
+$click = str_repeat('IwAR0_a-', 25);   // 200 знаков
+$long = fn(string $v) => lp_lead_data('guestory', 'osnashenie', ['fbclid' => $v] + $post, ['+7', '7'])['utm']['fbclid'] ?? null;
+check($long($click) === $click, 'код клика Meta (fbclid) доходит целиком, не обрезается');
+check($long(str_repeat('a', 501)) === null && $long('a b<') === null, 'негодный код клика не берём вовсе, а не режем');
 check(in_array(['📦 Нужно', 'Текстиль'], $d['answers'], true) && $d['client_name'] === 'Guestory', 'для CRM: ответы опроса списком, только допустимые');
 
 echo "статус передачи в CRM\n";
