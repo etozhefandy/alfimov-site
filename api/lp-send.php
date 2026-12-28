@@ -14,6 +14,7 @@ function reply(bool $ok, int $code = 200): void
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(false, 405);
 require __DIR__ . '/_phone.php';
 require __DIR__ . '/_lp.php';
+require_once __DIR__ . '/_crm_retry.php';
 
 // Антиспам: скрытое поле должно быть пустым, опрос не проходится быстрее 3 секунд.
 if (trim((string) ($_POST['website'] ?? '')) !== '') reply(true);
@@ -43,12 +44,14 @@ if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 else { header('Connection: close'); header('Content-Length: ' . ob_get_length()); @ob_end_flush(); @flush(); }
 $data = lp_lead_data($client, $page, $_POST, $phone, $geo);
 $r = crm_send($client, $data);
-hub_lead_add($data, true, $r);   // журнал заявок заказчика в пульте
+$row = hub_lead_add($data, true, $r);   // журнал заявок заказчика в пульте
+$again = crm_retry_add($client, $data, $r, $row, $sent, $text);   // CRM не ответила — повторим сами (_crm_retry.php)
 // то же событие Lead в Meta с сервера (если в пульте подключён Conversions API) — с id пикселя, чтобы не задвоилось
 capi_send($client, capi_event($data, ['ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'ua' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
     'url' => (string) ($_SERVER['HTTP_REFERER'] ?? ''), 'cookies' => $_COOKIE, 'event_id' => (string) ($_POST['event_id'] ?? '')]));
 // статус CRM дописывается в то же сообщение (а не вторым) — молчим, только если CRM вообще не подключена
-if ($status = lp_crm_status_text($client, $r)) {
+if ($status = $again ? crm_retry_status_text($client) : lp_crm_status_text($client, $r)) {
     tg_on_site(lp_tg_site($client), fn() => tg_edit_lead($sent, $text . "\n\n" . $status));
 }
+if ($again) crm_retry_linger();
 exit;

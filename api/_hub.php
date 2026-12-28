@@ -34,6 +34,17 @@ function hub_lead_add(array $lead, bool $tg, array $crm, ?int $now = null): ?str
     return $ok === false ? null : $id;
 }
 
+/** Новый итог передачи в CRM для записанной заявки (после повтора): строка-поправка в тот же файл, сам журнал не переписываем. */
+function hub_lead_crm(string $client, string $id, array $crm): void
+{
+    if (!preg_match('/^(\d\d)(\d\d)\d\d-[A-F0-9]+$/', $id, $m)) return;
+    $row = ['upd' => $id, 'crm' => ['ok' => !empty($crm['ok']), 'id' => $crm['id'] ?? '', 'error' => $crm['error'] ?? '']];
+    @file_put_contents(hub_leads_dir($client) . "/20{$m[1]}-{$m[2]}.jsonl", json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+}
+
+/** Очередь повторов в CRM (_crm_retry.php). */
+function hub_retry_dir(): string { return hub_dir() . '/crm-retry'; }
+
 function hub_lead_months(string $client): array
 {
     $m = array_map(fn($f) => basename($f, '.jsonl'), glob(hub_leads_dir($client) . '/*.jsonl') ?: []);
@@ -47,11 +58,14 @@ function hub_leads(string $client, string $month): array
 {
     if (!preg_match('/^\d{4}-\d{2}$/', $month)) return [];
     $f = hub_leads_dir($client) . "/$month.jsonl";
-    $out = [];
+    $out = $upd = [];
     foreach (is_file($f) ? file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [] as $line) {
         $l = json_decode($line, true);
-        if (is_array($l)) $out[] = $l;
+        if (isset($l['upd'])) $upd[$l['upd']] = $l['crm'];
+        elseif (is_array($l)) $out[] = $l;
     }
+    foreach ($out as &$l) if (isset($upd[$l['id']])) $l['crm'] = $upd[$l['id']];
+    unset($l);
     return array_reverse($out);
 }
 
@@ -85,7 +99,9 @@ function hub_ext_kick(?callable $fire = null, ?int $now = null): bool
     $now ??= time();
     $dir = hub_dir();
     $stamp = "$dir/.ext-kicked";
-    if (!is_file("$dir/headless.json") || (is_file($stamp) && filemtime($stamp) > $now - HUB_EXT_EVERY)) return false;
+    $retry = (bool) glob(hub_retry_dir() . '/*.json');   // заявки ждут повтора в CRM — будим чаще
+    if (!$retry && !is_file("$dir/headless.json")) return false;
+    if (is_file($stamp) && filemtime($stamp) > $now - ($retry ? 300 : HUB_EXT_EVERY)) return false;
     $key = trim((string) @file_get_contents("$dir/tick.key"));
     if ($key === '' || !@touch($stamp, $now)) return false;
     if ($fire) { $fire(HUB_URL . '/?tick=ext', $key); return true; }

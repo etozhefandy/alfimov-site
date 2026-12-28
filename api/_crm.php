@@ -160,7 +160,9 @@ function crm_amo_lists(array $c): array
     $pipes = [];
     foreach ((array) ($b['_embedded']['pipelines'] ?? []) as $p) {
         $st = [];
-        foreach ((array) ($p['_embedded']['statuses'] ?? []) as $s) if (!in_array((int) $s['id'], [142, 143], true)) $st[] = [(int) $s['id'], (string) $s['name']];   // 142/143 — «успешно/не реализовано»
+        $all = (array) ($p['_embedded']['statuses'] ?? []);
+        usort($all, fn($a, $b) => ($a['sort'] ?? 0) <=> ($b['sort'] ?? 0));   // порядок этапов — как в CRM
+        foreach ($all as $s) if (!in_array((int) $s['id'], [142, 143], true)) $st[] = [(int) $s['id'], (string) $s['name']];   // 142/143 — «успешно/не реализовано»
         $pipes[] = ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'statuses' => $st];
     }
     $users = [];
@@ -191,11 +193,34 @@ function crm_tags(array $lead, bool $ownSite): array
     return array_values(array_map(fn($n) => ['name' => $n], $names));
 }
 
+/** Название сделки. По нему же ищем её перед повтором (crm_amo_find). */
+function crm_deal_name(array $lead, bool $test = false): string
+{
+    return ($test ? 'ТЕСТ (можно удалить): ' : (($lead['source'] ?? 'lp') === 'ext' ? 'Заявка с сайта: ' : 'Заявка: ')) . $lead['page_title'] . ' — ' . $lead['name'];
+}
+
+/** Временный сбой CRM — есть смысл повторить: нет ответа, просит подождать или сломалась сама. */
+function crm_temporary(int $code): bool { return $code === 0 || $code === 429 || $code >= 500; }
+
+/** Создалась ли уже сделка по этой заявке не раньше $from. → ['id' => номер или 0] или ['error', 'retry']. */
+function crm_amo_find(array $c, array $lead, int $from): array
+{
+    for ($page = 1; $page <= 10; $page++) {
+        [$code, $b, $err] = crm_amo($c, 'GET', '/leads?' . http_build_query(['limit' => 250, 'page' => $page, 'order' => ['created_at' => 'desc'],
+            'filter' => ['created_at' => ['from' => $from, 'to' => time() + 600]]]));
+        if ($code === 204) return ['id' => 0];
+        if ($code !== 200) return ['error' => crm_http_error($code, $b, $err), 'retry' => crm_temporary($code)];
+        $all = (array) ($b['_embedded']['leads'] ?? []);
+        foreach ($all as $l) if ((int) ($l['created_at'] ?? 0) >= $from && trim((string) ($l['name'] ?? '')) === trim(crm_deal_name($lead))) return ['id' => (int) $l['id']];
+        if (count($all) < 250) return ['id' => 0];
+    }
+    return ['id' => 0];
+}
+
 function crm_amo_push(array $c, array $lead, bool $test = false): array
 {
     $ownSite = ($lead['source'] ?? 'lp') === 'ext';
-    $prefix = $test ? 'ТЕСТ (можно удалить): ' : ($ownSite ? 'Заявка с сайта: ' : 'Заявка: ');
-    $deal = ['name' => $prefix . $lead['page_title'] . ' — ' . $lead['name'],
+    $deal = ['name' => crm_deal_name($lead, $test),
         '_embedded' => [
             'contacts' => [['first_name' => $lead['name'], 'custom_fields_values' => [
                 ['field_code' => 'PHONE', 'values' => [['value' => '+' . $lead['phone'], 'enum_code' => 'WORK']]]]]],
@@ -210,7 +235,7 @@ function crm_amo_push(array $c, array $lead, bool $test = false): array
     if ($fields) $deal['custom_fields_values'] = $fields;
 
     [$code, $b, $err] = crm_amo($c, 'POST', '/leads/complex', [$deal]);
-    if (!in_array($code, [200, 201], true) || empty($b[0]['id'])) return ['ok' => false, 'error' => crm_http_error($code, $b, $err)];
+    if (!in_array($code, [200, 201], true) || empty($b[0]['id'])) return ['ok' => false, 'error' => crm_http_error($code, $b, $err), 'retry' => crm_temporary($code)];   // retry — см. _crm_retry.php
     $id = (int) $b[0]['id'];
     crm_amo($c, 'POST', "/leads/$id/notes", [['note_type' => 'common', 'params' => ['text' => crm_note($lead)]]]);   // полный текст заявки — в ленту сделки
     return ['ok' => true, 'id' => (string) $id];
