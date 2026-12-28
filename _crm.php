@@ -160,7 +160,9 @@ function crm_amo_lists(array $c): array
     $pipes = [];
     foreach ((array) ($b['_embedded']['pipelines'] ?? []) as $p) {
         $st = [];
-        foreach ((array) ($p['_embedded']['statuses'] ?? []) as $s) if (!in_array((int) $s['id'], [142, 143], true)) $st[] = [(int) $s['id'], (string) $s['name']];   // 142/143 — «успешно/не реализовано»
+        $all = (array) ($p['_embedded']['statuses'] ?? []);
+        usort($all, fn($a, $b) => ($a['sort'] ?? 0) <=> ($b['sort'] ?? 0));   // порядок этапов — как в CRM
+        foreach ($all as $s) if (!in_array((int) $s['id'], [142, 143], true)) $st[] = [(int) $s['id'], (string) $s['name']];   // 142/143 — «успешно/не реализовано»
         $pipes[] = ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'statuses' => $st];
     }
     $users = [];

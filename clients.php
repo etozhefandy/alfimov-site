@@ -163,6 +163,7 @@ function pult_client_action(array $client, string $do, array $post): void
     $slug = $client['slug'];
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extseo_action($client, $do)) !== null) pult_client_page($client, $msg);
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extblog_action($client, $do)) !== null) pult_client_page($client, $msg);
+    if (($client['kind'] ?? 'lp') === 'lp' && ($r = pult_stages_action($client, $do, $post)) !== null) pult_client_page($client, $r[0], $r[1]);
     if ($do === 'ext_crm_as') {
         $all = ext_clients();
         if (isset($all[$slug])) {
@@ -235,7 +236,8 @@ function pult_client_leads(array $client): string
     $leads = hub_leads($slug, $month);
     $tabs = '';
     foreach ($months as $m) $tabs .= '<a class="btn' . ($m === $month ? ' main' : '') . '" href="/?p=client&amp;c=' . pult_h($slug) . '&amp;m=' . $m . '">' . $m . '</a>';
-    if (!$leads) return '<h2>Заявки</h2><p class="muted">Заявок с рекламных страниц пока нет. Журнал ведётся с 20.10.2026 — раньше заявки были только в Telegram.</p>';
+    $stages = ($client['kind'] ?? 'lp') === 'lp' ? stages_context($slug) : null;   // этапы сделок — если подключена Kommo/amoCRM
+    if (!$leads) return ($stages ? pult_client_stages($client, $month) : '') . '<h2>Заявки</h2><p class="muted">Заявок с рекламных страниц пока нет. Журнал ведётся с 20.10.2026 — раньше заявки были только в Telegram.</p>';
     $rows = '';
     foreach ($leads as $l) {
         $ans = '';
@@ -246,11 +248,11 @@ function pult_client_leads(array $client): string
         $crm = $l['crm'] === null ? '<span class="pill">только Telegram</span>'
             : ($l['crm']['ok'] ? '<span class="pill ok">CRM' . ($l['crm']['id'] ? ' №' . pult_h($l['crm']['id']) : '') . '</span>' : '<span class="pill bad" title="' . pult_h($l['crm']['error']) . '">CRM: ошибка</span>');
         $rows .= '<tr><td>' . date('d.m H:i', (int) $l['t']) . '</td><td><b>' . pult_h($l['name']) . '</b><br><a href="https://wa.me/' . pult_h($l['phone']) . '" target="_blank" rel="noopener">+' . pult_h($l['phone']) . '</a></td>'
-            . '<td>' . pult_h($l['page_title']) . '</td><td>' . $ans . '</td><td>' . ($src !== '' ? pult_h($src) : '<span class="muted">—</span>') . '</td><td>' . $crm . '</td></tr>';
+            . '<td>' . pult_h($l['page_title']) . '</td><td>' . $ans . '</td><td>' . ($src !== '' ? pult_h($src) : '<span class="muted">—</span>') . '</td><td>' . $crm . '</td>' . ($stages ? '<td>' . stages_cell($l, $stages) . '</td>' : '') . '</tr>';
     }
-    return '<h2>Заявки · ' . count($leads) . ' за ' . pult_h($month) . '</h2><div class="row" style="margin:0 0 10px">' . $tabs
+    return ($stages ? pult_client_stages($client, $month) : '') . '<h2>Заявки · ' . count($leads) . ' за ' . pult_h($month) . '</h2><div class="row" style="margin:0 0 10px">' . $tabs
         . '<a class="btn" href="/?p=client&amp;c=' . pult_h($slug) . '&amp;m=' . $month . '&amp;csv=1">Скачать CSV</a></div>'
-        . '<div class="scroll"><table><tr><th>Когда</th><th>Кто</th><th>Страница</th><th>Ответы</th><th>Реклама (кампания / объявление / группа)</th><th>Передача</th></tr>' . $rows . '</table></div>';
+        . '<div class="scroll"><table><tr><th>Когда</th><th>Кто</th><th>Страница</th><th>Ответы</th><th>Реклама (кампания / объявление / номер объявления)</th><th>Передача</th>' . ($stages ? '<th>Этап в CRM</th>' : '') . '</tr>' . $rows . '</table></div>';
 }
 
 function pult_client_csv(array $client, string $month): void
@@ -261,8 +263,8 @@ function pult_client_csv(array $client, string $month): void
     exit;
 }
 
-/** Ссылки для объявлений Meta: адрес страницы + параметры URL, которые Meta сама заполнит названиями кампании, группы и объявления. */
-const PULT_META_PARAMS = 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_term={{adset.name}}&utm_content={{ad.name}}';
+/** Ссылки для объявлений Meta: адрес страницы + параметры URL, которые Meta сама заполнит: названия кампании и объявления и номер объявления (как у бота autoalfimov). */
+const PULT_META_PARAMS = 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{ad.id}}';
 
 function pult_client_links(array $client): string
 {
@@ -271,7 +273,7 @@ function pult_client_links(array $client): string
         $rows .= '<tr><td>' . pult_h($t) . '</td><td><code>' . pult_h($u) . '</code></td><td><button class="link" type="button" data-copy="' . pult_h($u) . '">скопировать</button></td></tr>';
     }
     return '<h2>Ссылки для рекламы</h2><p class="muted">В объявлении Meta: «Ссылка на сайт» — адрес страницы, а в поле «Параметры URL» — строка ниже. '
-        . 'Meta сама подставит названия кампании, группы и объявления, и в заявке будет видно, откуда она.</p>'
+        . 'Meta сама подставит названия кампании и объявления и его номер, и в заявке будет видно, откуда она.</p>'
         . '<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><code style="flex:1;min-width:240px;word-break:break-all">' . pult_h(PULT_META_PARAMS) . '</code>'
         . '<button class="btn" type="button" data-copy="' . pult_h(PULT_META_PARAMS) . '">Скопировать параметры</button></div>'
         . '<div class="scroll" style="margin-top:10px"><table><tr><th>Страница</th><th>Адрес</th><th></th></tr>' . $rows . '</table></div>'
