@@ -44,7 +44,8 @@ if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 else { header('Connection: close'); header('Content-Length: ' . ob_get_length()); @ob_end_flush(); @flush(); }
 $data = lp_lead_data($client, $page, $_POST, $phone, $geo);
 $r = crm_send($client, $data);
-$row = hub_lead_add($data, true, $r);   // журнал заявок заказчика в пульте
+$meta = array_filter(array_map(fn($k) => mb_substr((string) (is_string($_COOKIE[$k] ?? null) ? $_COOKIE[$k] : ''), 0, 600), ['_fbp' => '_fbp', '_fbc' => '_fbc']));
+$row = hub_lead_add($data + ['meta' => $meta], true, $r);   // журнал заявок заказчика в пульте
 $again = crm_retry_add($client, $data, $r, $row, $sent, $text);   // CRM не ответила — повторим сами (_crm_retry.php)
 // то же событие Lead в Meta с сервера (если в пульте подключён Conversions API) — с id пикселя, чтобы не задвоилось
 capi_send($client, capi_event($data, ['ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'ua' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
