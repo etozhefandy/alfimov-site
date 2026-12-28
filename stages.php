@@ -181,7 +181,7 @@ function pult_stages_tick(?int $now = null): void
         $slug = $cl['slug'];
         if (stages_quality($slug)['good'] === '' || !stages_supported(crm_config($slug))) continue;
         if ((int) (crm_read(stages_key($slug))['tried'] ?? 0) > $now - STAGES_EVERY) continue;
-        stages_refresh($slug, $now);
+        if (stages_refresh($slug, $now)['ok']) qcapi_run($slug, $now);   // новые хорошие — в Meta, если включено (hub/stages_capi.php)
     }
 }
 
@@ -315,5 +315,7 @@ function pult_stages_action(array $client, string $do, array $post): ?array
     }
     @set_time_limit(180);
     $r = stages_refresh($slug);
-    return $r['ok'] ? ['Прочитано из CRM. Сделок с рекламных страниц: ' . $r['count'] . '.', true] : ['Не получилось: ' . $r['error'], false];
+    $m = $r['ok'] ? qcapi_run($slug) : ['sent' => 0, 'error' => ''];
+    if ($m['error'] !== '') return ['Из CRM прочитано, но хорошие заявки не ушли в Meta: ' . $m['error'], false];
+    return $r['ok'] ? ['Прочитано из CRM. Сделок с рекламных страниц: ' . $r['count'] . '.' . ($m['sent'] ? ' Хороших отправлено в Meta: ' . $m['sent'] . '.' : ''), true] : ['Не получилось: ' . $r['error'], false];
 }

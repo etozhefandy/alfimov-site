@@ -16,6 +16,7 @@ function pult_libs(): void
     require_once __DIR__ . '/clients.php';
     require_once __DIR__ . '/clarity.php';
     require_once __DIR__ . '/stages.php';
+    require_once __DIR__ . '/stages_capi.php';
     require_once __DIR__ . '/extseo.php';
     require_once __DIR__ . '/extblog.php';
 }
@@ -51,9 +52,9 @@ if (isset($_GET['tick'])) {
     @set_time_limit(180);
     crm_retry_run();          // заявки, которые не приняла CRM (_crm_retry.php)
     pult_ext_kick();          // безголовые блоги (hub/extblog.php): очередь статей и публикация — раз в 30 минут
+    pult_stages_tick();       // этапы сделок в CRM по заявкам с рекламных страниц (hub/stages.php) — сама не чаще раза в 6 часов
     if ($_GET['tick'] === 'ext') exit;
     pult_monitor(false);
-    pult_stages_tick();       // этапы сделок в CRM по заявкам с рекламных страниц (hub/stages.php)
     pult_clarity_daily();     // сводка Clarity за сутки — раз в день
     pult_clarity_weekly();    // по понедельникам — отчёт в Telegram
     pult_extseo_weekly();     // раз в неделю — SEO-проверка внешних сайтов заказчиков (hub/extseo.php)

@@ -69,7 +69,7 @@ function capi_send(string $client, array $event, bool $test = false): array
         $r = ['ok' => false, 'error' => 'сбой: ' . $e->getMessage()];
     }
     $log = crm_read('capi-log');
-    array_unshift($log, ['t' => time(), 'client' => $client, 'test' => $test, 'ok' => $r['ok'], 'error' => $r['error'] ?? '']);
+    array_unshift($log, ['t' => time(), 'client' => $client, 'event' => (string) ($event['event_name'] ?? ''), 'test' => $test, 'ok' => $r['ok'], 'error' => $r['error'] ?? '']);
     crm_write('capi-log', array_slice($log, 0, 40));
     return $r;
 }

@@ -28,6 +28,7 @@ function hub_lead_add(array $lead, bool $tg, array $crm, ?int $now = null): ?str
         'phone' => $lead['phone'], 'answers' => $lead['answers'], 'city' => $lead['city'] ?? '', 'comment' => $lead['comment'] ?? '',
         'utm' => (object) $lead['utm'], 'tg' => $tg,
         'crm' => empty($crm['skipped']) ? ['ok' => !empty($crm['ok']), 'id' => $crm['id'] ?? '', 'error' => $crm['error'] ?? ''] : null];
+    if (!empty($lead['meta'])) $row['meta'] = $lead['meta'];   // cookie пикселя (_fbp, _fbc) — для события о хорошей заявке (hub/stages_capi.php)
     $file = "$dir/" . date('Y-m', $now) . '.jsonl';
     $ok = @file_put_contents($file, json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
     @chmod($file, 0600);

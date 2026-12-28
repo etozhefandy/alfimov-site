@@ -154,7 +154,7 @@ function pult_client_page(array $client, string $msg = '', bool $good = true): v
         . '<span class="hint">Куда отправлять заявку POST-запросом (JSON): Make, Zapier, n8n, своя CRM.</span></label>'
         . '<div data-for="kommo amocrm bitrix24">' . $stages . $users . $listsHint . '</div>'
         . '<div class="row"><button class="btn main" name="do" value="crm_save" type="submit">Сохранить</button></div>' . $tools . '</form>'
-        . $log . ($kind === 'lp' ? pult_client_capi($client) . pult_client_links($client) : '') . '</div>' . $js);
+        . $log . ($kind === 'lp' ? pult_client_capi($client) . pult_client_qcapi($client) . pult_client_links($client) : '') . '</div>' . $js);
 }
 
 /** Действия со страницы заказчика. */
@@ -163,7 +163,7 @@ function pult_client_action(array $client, string $do, array $post): void
     $slug = $client['slug'];
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extseo_action($client, $do)) !== null) pult_client_page($client, $msg);
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extblog_action($client, $do)) !== null) pult_client_page($client, $msg);
-    if (($client['kind'] ?? 'lp') === 'lp' && ($r = pult_stages_action($client, $do, $post)) !== null) pult_client_page($client, $r[0], $r[1]);
+    if (($client['kind'] ?? 'lp') === 'lp' && ($r = pult_stages_action($client, $do, $post) ?? pult_qcapi_action($client, $do)) !== null) pult_client_page($client, $r[0], $r[1]);
     if ($do === 'ext_crm_as') {
         $all = ext_clients();
         if (isset($all[$slug])) {
@@ -337,7 +337,7 @@ function pult_client_capi(array $client): string
     $tok = !empty($c['token']) ? 'сохранён ' . crm_mask((string) $c['token']) . ' — оставьте пустым, чтобы не менять' : '';
     $log = '';
     foreach (array_slice(array_filter(crm_read('capi-log'), fn($r) => ($r['client'] ?? '') === $client['slug']), 0, 6) as $r) {
-        $log .= '<tr><td>' . date('d.m H:i', (int) $r['t']) . (!empty($r['test']) ? ' · тест' : '') . '</td><td>'
+        $log .= '<tr><td>' . date('d.m H:i', (int) $r['t']) . (!empty($r['test']) ? ' · тест' : '') . (($r['event'] ?? 'Lead') !== 'Lead' ? ' · ' . pult_h($r['event']) : '') . '</td><td>'
             . ($r['ok'] ? '<span class="pill ok">принято Meta</span>' : '<span class="pill bad">ошибка</span> ' . pult_h($r['error'])) . '</td></tr>';
     }
     return '<h2>Заявки в Meta с сервера (Conversions API)</h2>'
