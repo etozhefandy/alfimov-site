@@ -278,6 +278,7 @@ try {
     }
     if ($method === 'POST' && preg_match('#^api/queue/([0-9a-f]{16})/force$#', $route, $m)) {
         if (!queue_force_save($m[1])) fail('Текст этой статьи уже не сохранён — поставьте тему заново');
+        queue_fire_free();
         reply(queue_view());
     }
     if ($method === 'POST' && $route === 'api/queue/errors/clear') {
