@@ -701,7 +701,7 @@ function qStatus(it) {
   if (it.stage === "queued") return "в очереди";
   if (it.stage === "finishing") return "ставлю в план…";
   const t = it.tasks;
-  if (t.topic && t.topic.state !== "done") return "⏳ выбираю тему";
+  if (t.topic && t.topic.state !== "done") return it.topic ? "⏳ проверяю, нет ли повтора" : "⏳ выбираю тему";
   return `текст ${Q_ICON[t.text.state]} · обложка ${Q_ICON[t.cover.state]}`;
 }
 // похожая статья у отклонённой: dup_slug с сервера, а у отклонённых до появления этих кнопок — по заголовку из
@@ -739,7 +739,7 @@ function renderQueue(d) {
     <span class="st">${esc(qStatus(it))}</span>${it.lang === "kk" ? `<span class="hint">KZ</span>` : ""}${it.model ? `<span class="hint">${it.model.includes("sonnet") ? "Sonnet" : "Opus"}</span>` : ""}${it.origin !== "manual" ? `<span class="hint">${it.origin === "auto" ? "🤖" : "☑︎"}</span>` : ""}
     ${it.stage === "done" ? `<button class="btn" data-qopen="${esc(it.slug)}">Открыть</button>` : ""}
     ${it.stage === "queued" ? `<button class="btn" data-qcancel="${it.id}">Отменить</button>` : ""}
-    ${it.stage === "error" && dupSlug(it) ? `<span class="q-dup"><button class="btn" data-qopen="${esc(dupSlug(it))}">Открыть похожую</button><button class="btn" data-qmerge="${it.id}">Дополнить похожую этой темой</button>${it.dup_title ? `<button class="btn" data-qforce="${it.id}">Всё равно сохранить</button>` : ""}</span>` : ""}
+    ${it.stage === "error" && (dupSlug(it) || it.dup_title) ? `<span class="q-dup">${dupSlug(it) ? `<button class="btn" data-qopen="${esc(dupSlug(it))}">Открыть похожую</button><button class="btn" data-qmerge="${it.id}">Дополнить похожую этой темой</button>` : ""}${it.dup_title ? `<button class="btn" data-qforce="${it.id}">Всё равно ${it.tasks.text.state === "todo" ? "написать" : "сохранить"}</button>` : ""}</span>` : ""}
     ${it.stage === "error" ? `<button class="btn" data-qcancel="${it.id}">Убрать</button>` : ""}</li>`).join("");
   $("q-list").classList.toggle("hidden", !items.length);
   // кнопка смотрит на весь d.items (сервер хранит до 20), а не только на показанные 8 — иначе отклонённые
@@ -775,9 +775,10 @@ $("q-list").onclick = async e => {
   const o = e.target.closest("[data-qopen]"), c = e.target.closest("[data-qcancel]");
   const f = e.target.closest("[data-qforce]"), mg = e.target.closest("[data-qmerge]");
   if (o) { await load(o.dataset.qopen); return; }
-  if (f) {   // статья уже написана — просто кладём её в план, без повторной проверки на дубль
-    busy(f, true, "Сохраняю…");
-    try { renderQueue(await api(`${BASE}/api/queue/${f.dataset.qforce}/force`, {method: "POST"})); await load(); toast("Сохранено в план — найдёте в «Статьях»"); }
+  if (f) {   // текст есть — кладём в план; повтор пойман до написания — пишем без повторной проверки
+    const written = !f.textContent.includes("написать");
+    busy(f, true, written ? "Сохраняю…" : "Ставлю в очередь…");
+    try { renderQueue(await api(`${BASE}/api/queue/${f.dataset.qforce}/force`, {method: "POST"})); await load(); toast(written ? "Сохранено в план — найдёте в «Статьях»" : "Статья в очереди: текст и обложка готовятся"); }
     catch (err) { toast(err.message, true); busy(f, false); }
     return;
   }

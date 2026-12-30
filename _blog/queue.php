@@ -127,7 +127,8 @@ function queue_pick_lang(): string
  * $spec: topic, keywords[], notes, words, source (как в admin/api.php: url, text, images — пути файлов), origin
  * (manual | bulk | auto), topic_key (ключ темы из списка), lang (ru | kk — не передан, значит сам решит по доле
  * из настроек: так работает автопилот и пачка тем; из формы «Новая статья» язык приходит всегда явно).
- * Без темы и источника — тему выберет задача «тема».
+ * Задача «тема» идёт первой: без темы — выбирает её, с темой — проверяет, что такой статьи ещё нет (повтор не пишем).
+ * Только у статьи по источнику без темы её нет: заголовок узнаем лишь из готового текста.
  */
 function queue_add(array $spec): array
 {
@@ -147,7 +148,7 @@ function queue_add(array $spec): array
         'lang' => in_array($spec['lang'] ?? '', LANGS, true) ? $spec['lang'] : queue_pick_lang(),
         // модель, выбранная при постановке; пусто — из «Настроек» на момент написания
         'model' => isset(CLAUDE_MODELS[(string) ($spec['model'] ?? '')]) ? (string) $spec['model'] : '',
-        'stage' => 'queued', 'tasks' => ($topic === '' && !$source ? ['topic' => $todo] : []) + ['text' => $todo, 'cover' => $todo],
+        'stage' => 'queued', 'tasks' => ($topic === '' && $source ? [] : ['topic' => $todo]) + ['text' => $todo, 'cover' => $todo],
         'slug' => '', 'title' => '', 'publish_at' => '', 'cover_path' => '', 'error' => '',
     ];
     queue_locked(function () use ($item) {
@@ -204,8 +205,8 @@ function queue_drop_files(string $id): void
 }
 
 /**
- * «Всё равно сохранить»: статья отклонена как похожая на опубликованную (dup_title), но её текст сохранён
- * (queue_finish не выбрасывает его при дубле) — сохраняем в план без проверки на дубль. Ничего не пишем заново.
+ * «Всё равно сохранить» / «Всё равно написать»: статья отклонена как повтор (dup_title). Текст уже есть — кладём его в
+ * план; повтор пойман до написания — возвращаем в очередь, и больше её на повтор не проверяем.
  */
 function queue_force_save(string $id): bool
 {
@@ -213,7 +214,21 @@ function queue_force_save(string $id): bool
     foreach (queue_state()['items'] ?? [] as $it) {
         if ($it['id'] === $id && $it['stage'] === 'error' && !empty($it['dup_title'])) $item = $it;
     }
-    if (!$item || !is_file(queue_dir() . "/{$id}-article.json")) return false;
+    if (!$item) return false;
+    if (!is_file(queue_dir() . "/{$id}-article.json")) {
+        if (($item['tasks']['text']['state'] ?? '') !== 'todo') return false;   // текст был, но уже убран
+        queue_locked(function () use ($id) {
+            $s = queue_state();
+            foreach ($s['items'] as &$it) {
+                if ($it['id'] !== $id) continue;
+                $it = array_merge($it, ['stage' => 'queued', 'error' => '', 'forced' => true]);
+                unset($it['dup_title'], $it['dup_slug'], $it['error_at']);
+            }
+            unset($it);
+            queue_save($s);
+        });
+        return true;
+    }
     queue_finish($item, true);
     return true;
 }
@@ -308,6 +323,13 @@ function queue_tick(?callable $fire = null, ?callable $exec = null): ?string
             if ($error === null && $task === 'cover') $s['items'][$i]['cover_path'] = (string) ($result['path'] ?? '');
             if ($error === null && $task === 'text') $s['items'][$i]['title'] = (string) ($result['title'] ?? '');
             $it = $s['items'][$i];
+            if ($error === null && $task === 'topic' && !empty($it['dup_title'])) {   // повтор — ни текст, ни обложку не начинаем
+                $s['items'][$i]['stage'] = 'error';
+                $s['items'][$i]['error_at'] = time();
+                $s['items'][$i]['error'] = 'Повтор: такая статья уже есть или пишется, «' . $it['dup_title'] . '». Не писали, деньги на неё не потрачены.';
+                queue_save($s);
+                return null;
+            }
             if (in_array($it['tasks']['text']['state'], ['error'], true) || (isset($it['tasks']['topic']) && $it['tasks']['topic']['state'] === 'error')) {
                 $s['items'][$i]['stage'] = 'error';
                 $s['items'][$i]['error_at'] = time();   // когда упала — показываем в админке рядом с ошибкой
@@ -375,10 +397,26 @@ function queue_run_task(string $task, array $item, ?callable $post = null): arra
 {
     $cfg = queue_settings();
     if ($task === 'topic') {
-        $t = queue_pick_topic($cfg['per_week'], $post);
-        if (!$t) throw new AiError('Свободных тем не нашлось — добавьте темы в админке («Из запросов»)');
-        return ['topic' => (string) $t['topic'], 'topic_key' => topic_key($t),
-            'keywords' => array_values(array_unique(array_filter([(string) $t['main_keyword'], ...array_map('strval', $t['keywords'] ?? [])])))];
+        $check = fn(string $topic, string $keyword, ?bool &$checked) =>
+            article_duplicate_check($topic, $keyword, $post, $item['lang'] ?? 'ru', queue_other_topics($item), $checked);
+        if ($item['topic'] !== '') {
+            foreach (topics_load() as $t) {   // тему вернули из отклонённых руками — не спорим
+                if (!empty($t['kept']) && topic_key($t) === ($item['topic_key'] ?? '')) return ['forced' => true];
+            }
+            $dup = $check($item['topic'], (string) ($item['keywords'][0] ?? ''), $checked);
+            return $dup === null ? ['checked' => $checked] : ['dup_title' => $dup, 'dup_slug' => article_slug_by_title($dup)];
+        }
+        $checked = false;
+        for ($n = 0; $n < 5; $n++) {   // повтор отклоняем и берём следующую тему — место в плане не пропадает
+            $t = queue_pick_topic($cfg['per_week'], $post);
+            if (!$t) throw new AiError('Свободных тем не нашлось — добавьте темы в админке («Из запросов»)');
+            $kept = !empty($t['kept']);
+            $dup = $kept ? null : $check((string) $t['topic'], (string) $t['main_keyword'], $checked);
+            if ($dup === null) return ['topic' => (string) $t['topic'], 'topic_key' => topic_key($t), 'checked' => (bool) $checked, 'forced' => $kept,
+                'keywords' => array_values(array_unique(array_filter([(string) $t['main_keyword'], ...array_map('strval', $t['keywords'] ?? [])])))];
+            topics_reject_dups([$t['id'] => $dup]);
+        }
+        throw new AiError('Пять тем подряд повторяют статьи блога — добавьте новые темы («Из запросов»)');
     }
     if ($task === 'text') {
         $lang = in_array($item['lang'] ?? '', LANGS, true) ? $item['lang'] : 'ru';
@@ -408,10 +446,24 @@ function queue_run_task(string $task, array $item, ?callable $post = null): arra
     throw new RuntimeException("Неизвестная задача $task");
 }
 
+/** Темы того же языка, которые сейчас пишутся или стоят в очереди раньше этой, — чтобы не написать две одинаковые разом. */
+function queue_other_topics(array $item): array
+{
+    $out = [];
+    $before = true;
+    foreach (queue_state()['items'] ?? [] as $it) {
+        if ($it['id'] === $item['id']) { $before = false; continue; }
+        if (($it['topic'] ?? '') === '' || ($it['lang'] ?? 'ru') !== ($item['lang'] ?? 'ru') || !(queue_open($it) || $it['stage'] === 'finishing')) continue;
+        if ($before || ($it['tasks']['topic']['state'] ?? 'done') === 'done') $out[] = $it['topic'];
+    }
+    return $out;
+}
+
 /** Текст и обложка готовы — сохранить статью в план на ближайший свободный день. */
 function queue_finish(array $item, bool $force = false): void
 {
     $a = read_json(queue_dir() . "/{$item['id']}-article.json") ?? [];
+    $force = $force || !empty($item['forced']);
     $saved = null;
     $error = '';
     $dupInfo = [];
@@ -422,8 +474,11 @@ function queue_finish(array $item, bool $force = false): void
             // точно такой же заголовок или адрес уже есть — дубль без вопросов к ИИ (ИИ-проверка при сбое
             // пропускает статью — так на metalbaza вышли «…-2» с тем же заголовком, что у статьи двумя днями раньше)
             $baseSlug = preg_match(SLUG_RE, (string) ($a['slug'] ?? '')) ? (string) $a['slug'] : slugify($title);
-            $same = article_slug_by_title($title) ?: (get_article($baseSlug) ? $baseSlug : '');
-            $dup = $force ? null : ($same !== '' ? (string) get_article($same)['title'] : article_duplicate_check($title, $keyword));
+            // тему уже сверили до написания — второй раз ИИ не спрашиваем: отказ после оплаты текста никому не нужен
+            $checked = !empty($item['checked']);
+            $same = article_slug_by_title($title) ?: (!$checked && get_article($baseSlug) ? $baseSlug : '');
+            $dup = $force ? null : ($same !== '' ? (string) get_article($same)['title']
+                : ($checked ? null : article_duplicate_check($title, $keyword, null, (string) ($item['lang'] ?? ''))));
             if ($dup !== null) {
                 // текст не выбрасываем (он уже оплачен): в админке у такой статьи кнопки «Открыть похожую»,
                 // «Дополнить похожую этой темой» (по dup_outline — разделы новой статьи) и «Всё равно сохранить»

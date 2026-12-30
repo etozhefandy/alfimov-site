@@ -1207,6 +1207,26 @@ function with_topics_lock(callable $fn)
     try { return $fn(); } finally { flock($f, LOCK_UN); fclose($f); }
 }
 
+/** Что считать повтором — одно правило для всех проверок (примеры по нише — dup_rule сайта). Ловим только одну и ту же
+ *  статью, а не похожие темы: лишний отказ теряет нужную статью. */
+const DUP_RULE = 'Повтор — это буквально та же самая статья: тот же предмет и тот же главный вопрос, прочитавший первую не узнает из '
+    . 'второй ничего нового. Другой порядок слов, синонимы, приписка вроде «таблица», «чек-лист», «как не переплатить» или другой город '
+    . 'новой статьи не делают. НЕ повтор — похожая или соседняя тема: другой предмет, материал или размер, другой вопрос о том же предмете, '
+    . 'частный случай, у которого свой ответ, более узкая или более широкая тема. Сомневаешься — это не повтор. ';
+
+/** Отклонить темы списка как повторы: [id темы => заголовок того, что она повторяет]. */
+function topics_reject_dups(array $dup): void
+{
+    with_topics_lock(function () use ($dup) {
+        $all = topics_load();
+        foreach ($all as &$t) {
+            if (isset($dup[$t['id']]) && $t['status'] === 'new') { $t['status'] = 'rejected'; $t['reason'] = 'повторяет «' . $dup[$t['id']] . '»'; }
+        }
+        unset($t);
+        write_json(topics_file(), $all);
+    });
+}
+
 /**
  * Дубли по смыслу: Claude сверяет новые темы списка со статьями блога и между собой (старшие темы
  * в приоритете) и отклоняет повторы одного и того же вопроса читателя — с пометкой, на что похожа.
@@ -1232,8 +1252,7 @@ function topics_dedupe(?callable $post = null): int
             'messages' => [['role' => 'user', 'content' =>
                 "Ты редактор блога. Найди темы-дубли.\n\nСтатьи блога (заголовок — главный запрос):\n" . ($arts ? implode("\n", $arts) : '— нет') .
                 "\n\nТемы-кандидаты (номер. тема — главный запрос):\n" . implode("\n", $lines) .
-                "\n\nКандидат — дубль, если отвечает на тот же вопрос читателя, что статья блога или кандидат с МЕНЬШИМ номером, "
-                . "даже другими словами и с другим городом. " . P('dup_rule') . "В of — заголовок того, что он повторяет. Если дублей нет — пустой список."]],
+                "\n\nКандидат — дубль, если повторяет статью блога или кандидата с МЕНЬШИМ номером. " . DUP_RULE . P('dup_rule') . "В of — заголовок того, что он повторяет. Если дублей нет — пустой список."]],
         ], $post);
     } catch (AiError $ex) {
         error_log('topics dedupe: ' . $ex->getMessage());
@@ -1245,35 +1264,34 @@ function topics_dedupe(?callable $post = null): int
         if (isset($cands[$i]) && !in_array($cands[$i]['id'], $keep, true)) $dup[$cands[$i]['id']] = mb_substr(trim((string) ($d['of'] ?? '')), 0, 200);
     }
     if (!$dup) return 0;
-    with_topics_lock(function () use ($dup) {
-        $all = topics_load();
-        foreach ($all as &$t) {
-            if (isset($dup[$t['id']]) && $t['status'] === 'new') { $t['status'] = 'rejected'; $t['reason'] = 'похожа на «' . $dup[$t['id']] . '»'; }
-        }
-        unset($t);
-        write_json(topics_file(), $all);
-    });
+    topics_reject_dups($dup);
     return count($dup);
 }
 
 /**
- * Страховка перед публикацией: уже написанная статья отвечает на тот же вопрос, что опубликованная?
- * Тот же приём, что в topics_dedupe(), но для одной готовой статьи — и, в отличие от topics_dedupe()
- * (который чистит только список «Темы статей»), стоит в queue_finish(), через который проходит
- * публикация ЛЮБОГО источника темы: «Своя тема», «Из поста/ссылки», «Придумай сам» и темы, уже прошедшие
- * topics_dedupe(). Так пара дублей не проскочит только из-за того, что формулировки отличались
+ * Повторяет ли тема статью блога? Тот же приём, что в topics_dedupe(), но для одной темы. Главная проверка — ДО
+ * написания (queue.php, задача «тема»): повтор не пишется и денег не стоит. Второй раз — в queue_finish(), только если
+ * до написания сверить не вышло (статья по ссылке без темы, сбой Claude). $lang — сверять со статьями этого языка
+ * (перевод темы на казахский не повтор), $queued — темы, которые уже пишутся. $checked — удалось ли сверить. Так пара дублей не проскочит только из-за того, что формулировки отличались
  * («таргет» vs «таргетированная реклама») и exact-match проверка topic_key() их не считала за одно и то же.
  * Ошибка ИИ не блокирует публикацию — тогда просто не проверяем. → заголовок дубля или null.
  * $post — как везде, подмена в тестах; без неё и в офлайн-тестах (ALFIMOV_OFFLINE) в сеть не ходим —
  * иначе queue_tick() в test_queue.php на каждой законченной статье реально стучался бы в Anthropic API.
  */
-function article_duplicate_check(string $title, string $main_keyword, ?callable $post = null): ?string
+function article_duplicate_check(string $title, string $main_keyword, ?callable $post = null, string $lang = '', array $queued = [], ?bool &$checked = null): ?string
 {
+    $checked = false;
     $title = trim($title);
     if ($title === '') return null;
+    $blog = array_filter(load_all(), fn($a) => $lang === '' || ($a['lang'] ?? 'ru') === $lang);
+    // точно такой же заголовок — повтор без вопросов к ИИ (и при его сбое)
+    $norm = fn($t) => preg_replace('/\s+/u', ' ', mb_strtolower(trim((string) $t)));
+    foreach ([...array_column($blog, 'title'), ...$queued] as $t) {
+        if ($norm($t) === $norm($title)) { $checked = true; return (string) $t; }
+    }
     if ($post === null && getenv('ALFIMOV_OFFLINE')) return null;
-    $arts = array_map(fn($a) => '- ' . $a['title'] . ($a['keywords'] ? ' — ' . $a['keywords'][0] : ''), load_all());
-    if (!$arts) return null;
+    $arts = [...array_map(fn($a) => '- ' . $a['title'] . ($a['keywords'] ? ' — ' . $a['keywords'][0] : ''), $blog), ...array_map(fn($t) => "- $t", $queued)];
+    if (!$arts) { $checked = true; return null; }
     try {
         $data = claude_json([
             'max_tokens' => 500,
@@ -1282,16 +1300,17 @@ function article_duplicate_check(string $title, string $main_keyword, ?callable 
                 'properties' => ['duplicate_of' => ['type' => ['string', 'null'], 'description' => 'точный заголовок статьи блога, которую повторяет новая, или null']],
                 'required' => ['duplicate_of'], 'additionalProperties' => false]]],
             'messages' => [['role' => 'user', 'content' =>
-                "Ты редактор блога. Новая статья отвечает на тот же вопрос читателя, что уже опубликованная в блоге?\n\n"
+                "Ты редактор блога. Новая статья повторяет одну из тех, что уже есть в блоге?\n\n"
                 . "Новая статья: «{$title}»" . ($main_keyword !== '' ? " — главный запрос «{$main_keyword}»" : '') . "\n\n"
-                . "Уже опубликованные статьи блога (заголовок — главный запрос):\n" . implode("\n", $arts)
-                . "\n\nСчитай дублем, если отвечает на тот же вопрос, даже другими словами и с другим городом. " . P('dup_rule')
-                . "Если дубль — верни точный заголовок той статьи из списка выше. Если нет — null."]],
+                . "Статьи, которые уже есть или пишутся (заголовок — главный запрос):\n" . implode("\n", $arts)
+                . "\n\n" . DUP_RULE . P('dup_rule')
+                . "Если повтор — верни точный заголовок той статьи из списка выше. Если нет — null."]],
         ], $post);
     } catch (AiError $ex) {
         error_log('article dup check: ' . $ex->getMessage());
         return null;
     }
+    $checked = true;
     $of = trim((string) ($data['duplicate_of'] ?? ''));
     return $of !== '' ? mb_substr($of, 0, 200) : null;
 }
