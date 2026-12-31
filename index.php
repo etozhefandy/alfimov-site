@@ -17,6 +17,7 @@ function pult_libs(): void
     require_once __DIR__ . '/clarity.php';
     require_once __DIR__ . '/stages.php';
     require_once __DIR__ . '/stages_capi.php';
+    require_once __DIR__ . '/feed.php';
     require_once __DIR__ . '/extseo.php';
     require_once __DIR__ . '/extblog.php';
 }
@@ -58,6 +59,14 @@ if (isset($_GET['tick'])) {
     pult_clarity_daily();     // сводка Clarity за сутки — раз в день
     pult_clarity_weekly();    // по понедельникам — отчёт в Telegram
     pult_extseo_weekly();     // раз в неделю — SEO-проверка внешних сайтов заказчиков (hub/extseo.php)
+    exit;
+}
+// Оценки заявок для бота autoalfimov (hub/feed.php) — только с ключом в заголовке, без входа в пульт.
+if (($_GET['feed'] ?? '') === 'quality') {
+    pult_libs();
+    if (!feed_key_ok((string) ($_SERVER['HTTP_X_PULT_FEED'] ?? ''))) { http_response_code(404); exit; }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(feed_quality(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 pult_tick_key();   // создать ключ, если его ещё нет — сайты начнут будить пульт

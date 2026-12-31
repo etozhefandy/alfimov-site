@@ -28,7 +28,7 @@ function stages_get(array $c, string $path): array
 /** → ['good' => 'воронка:этап'|'', 'great' => то же, 'b2c' => 'воронка:этап' | '' (сам, по названиям — stages_b2c)] */
 function stages_quality(string $slug): array
 {
-    $q = (array) (crm_read('quality')[$slug] ?? []) + ['good' => '', 'great' => '', 'b2c' => ''];
+    $q = (array) (crm_read('quality')[$slug] ?? []) + ['good' => '', 'great' => '', 'b2c' => '', 'target' => ''];
     if (!str_contains((string) $q['b2c'], ':')) $q['b2c'] = '';   // до 28.12.2026 здесь был номер воронки
     return $q;
 }
@@ -56,7 +56,9 @@ function stages_quality_save(string $slug, array $post, array $lists): string
 {
     $known = [];
     foreach ((array) ($lists['pipelines'] ?? []) as $p) foreach ($p['statuses'] as [$sid]) $known[] = "{$p['id']}:$sid";
-    $q = ['good' => (string) ($post['good'] ?? ''), 'great' => (string) ($post['great'] ?? ''), 'b2c' => (string) ($post['b2c'] ?? '')];
+    $q = ['good' => (string) ($post['good'] ?? ''), 'great' => (string) ($post['great'] ?? ''), 'b2c' => (string) ($post['b2c'] ?? ''),
+        'target' => str_replace(',', '.', trim((string) ($post['target'] ?? '')))];
+    if ($q['target'] !== '' && (!is_numeric($q['target']) || $q['target'] <= 0 || $q['target'] > 10000)) return 'Целевая цена — число в долларах, например 5.';
     foreach (['good', 'great', 'b2c'] as $k) if ($q[$k] !== '' && !in_array($q[$k], $known, true)) return 'Такого этапа в CRM нет. Нажмите «Обновить из CRM» и выберите заново.';
     if ($q['good'] !== '' && $q['good'] === $q['great']) return 'Хорошая и отличная заявка не могут быть одним и тем же этапом.';
     if ($q['b2c'] !== '' && in_array($q['b2c'], [$q['good'], $q['great']], true)) return 'Этап B2C не может быть этапом хорошей или отличной заявки.';
@@ -300,8 +302,9 @@ function pult_client_stages(array $client, string $month): string
         . (empty($x['lists']['pipelines']) ? '' : '<label>Хорошая заявка — дошла до этапа<select name="good">' . $stages($q['good']) . '</select></label>'
             . '<label>Отличная заявка — дошла до этапа<select name="great">' . $stages($q['great']) . '</select></label>'
             . '<label>Некачественная заявка (B2C, розница) — попала на этап<select name="b2c">' . $stages($q['b2c'], 'Сам: по словам «B2C», «розница», «физ. лица» в названии') . '</select>'
-            . '<span class="hint">' . ($retail ? 'Сейчас некачественными считаются: ' . pult_h(implode('; ', $retail)) . '.' : 'Этапов B2C по названию не нашлось — выберите этап вручную.') . '</span></label>')
-        . '<div class="row">' . (empty($x['lists']['pipelines']) ? '' : '<button class="btn main" name="do" value="stages_save">Сохранить этапы</button>') . $btn . '</div></form>';
+            . '<span class="hint">' . ($retail ? 'Сейчас некачественными считаются: ' . pult_h(implode('; ', $retail)) . '.' : 'Этапов B2C по названию не нашлось — выберите этап вручную.') . '</span></label>'
+            . '<label>Целевая цена хорошей заявки, $ (необязательно)<input name="target" inputmode="decimal" value="' . pult_h($q['target']) . '" placeholder="5"></label>')
+        . '<div class="row">' . (empty($x['lists']['pipelines']) ? '' : '<button class="btn main" name="do" value="stages_save">Сохранить этапы</button>') . $btn . '</div>' . ($q['good'] !== '' ? pult_feed_html() : '') . '</form>';
 }
 
 /** Кнопки блока. → [сообщение, хорошо ли] или null, если кнопка не наша. */

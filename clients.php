@@ -163,7 +163,7 @@ function pult_client_action(array $client, string $do, array $post): void
     $slug = $client['slug'];
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extseo_action($client, $do)) !== null) pult_client_page($client, $msg);
     if (($client['kind'] ?? '') === 'ext' && ($msg = pult_extblog_action($client, $do)) !== null) pult_client_page($client, $msg);
-    if (($client['kind'] ?? 'lp') === 'lp' && ($r = pult_stages_action($client, $do, $post) ?? pult_qcapi_action($client, $do)) !== null) pult_client_page($client, $r[0], $r[1]);
+    if (($client['kind'] ?? 'lp') === 'lp' && ($r = pult_stages_action($client, $do, $post) ?? pult_qcapi_action($client, $do) ?? pult_feed_action($do)) !== null) pult_client_page($client, $r[0], $r[1]);
     if ($do === 'ext_crm_as') {
         $all = ext_clients();
         if (isset($all[$slug])) {
