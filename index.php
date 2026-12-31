@@ -124,6 +124,7 @@ if ($p === 'admin' || $p === 'api') {
 }
 pult_libs();
 
+if (isset($_GET['pair'])) pult_pair_page((string) (is_string($_GET['pair']) ? $_GET['pair'] : ''), $_POST);   // связь с ботом (hub/feed.php)
 if ($do === 'logout' || $do === 'logout_all') { pult_end_session($do === 'logout_all'); header('Location: /', true, 303); exit; }
 if ($do === 'lead_done') { foreign_lead_set_status((string) ($_POST['id'] ?? ''), 'done'); header('Location: /', true, 303); exit; }
 if ($do === 'watch' || $do === 'unwatch') {

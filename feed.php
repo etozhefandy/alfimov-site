@@ -60,3 +60,35 @@ function pult_feed_action(string $do): ?array
     if ($do !== 'feed_key') return null;
     return ['Ключ для бота (показан один раз, скопируйте сейчас): ' . feed_key_new(), true];
 }
+
+// ---------------------------------------------------------------- связь с ботом в два нажатия
+
+const FEED_TARGET_START = 5;   // стартовая целевая цена, $ — подставляется в форму, владелец может исправить
+
+/** Код для сверки: бот показывает такой же в своём сообщении. */
+function feed_pair_code(string $hash): string { return strtoupper(substr($hash, 0, 3) . '-' . substr($hash, 3, 3)); }
+
+/** Бот придумал ключ сам и прислал ссылку ?pair=<хэш>: в адресе только хэш, сам ключ бота не покидает. Только после входа. */
+function pult_pair_page(string $hash, array $post = []): void
+{
+    $wrap = fn(string $b) => '<style>label{display:grid;gap:4px;font-size:14px;font-weight:600;margin-bottom:12px}label input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cfd3d8;border-radius:6px}</style>'
+        . '<div class="wrap" style="max-width:560px"><div class="top"><h1>Связь с ботом отчётов</h1></div>' . $b . '</div>';
+    if (!preg_match('/^[a-f0-9]{64}$/', $hash)) { http_response_code(404); pult_page('Связь с ботом', $wrap('<p>Ссылка неполная. Отправьте боту /svodka ещё раз.</p>')); }
+    $clients = array_values(array_filter(pult_landings(), fn($c) => stages_supported(crm_config($c['slug'])) && stages_quality($c['slug'])['good'] !== '' && stages_quality($c['slug'])['target'] === ''));
+    if (($post['do'] ?? '') === 'pair') {
+        $all = crm_read('quality');
+        foreach ($clients as $c) {
+            $v = str_replace(',', '.', trim((string) (((array) ($post['target'] ?? []))[$c['slug']] ?? '')));
+            if (is_numeric($v) && $v > 0 && $v <= 10000) $all[$c['slug']]['target'] = $v;
+        }
+        crm_write('quality', $all);
+        crm_write('feed', ['hash' => $hash, 't' => time()]);
+        pult_page('Связь с ботом', $wrap('<div class="card"><h3>✅ Готово</h3><p>Бот подключён. Вернитесь в Telegram и нажмите «📊 Показать сводку».</p></div>'));
+    }
+    $in = '';
+    foreach ($clients as $c) $in .= '<label>Целевая цена хорошей заявки ' . pult_h($c['name']) . ', $<input name="target[' . pult_h($c['slug']) . ']" inputmode="decimal" value="' . FEED_TARGET_START . '"></label>';
+    pult_page('Связь с ботом', $wrap('<form class="card" method="post"><p>Бот будет получать оценки заявок для пятничной сводки. Имена и телефоны не передаются.</p>'
+        . '<p>Код в сообщении бота должен быть такой же: <b style="font-size:20px">' . feed_pair_code($hash) . '</b></p>'
+        . '<p class="muted">Подтверждайте, только если сами только что отправили боту /svodka и код совпал.</p>' . $in
+        . '<button class="btn main" name="do" value="pair">Подтвердить</button></form>'));
+}
